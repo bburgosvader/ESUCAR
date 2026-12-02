@@ -47,3 +47,7 @@ Ocho pruebas nuevas de credenciales, hash, formulario y sesión. Total: 35. Cons
 ## Material 3 · 1.3.0
 
 Se adaptaron las pruebas de interacción a BottomNavigationView y a los errores de TextInputLayout. Una prueba adicional exporta capturas de login e inicio con el renderizador nativo Android de Robolectric para revisión visual. Total: 36 pruebas. La revisión en hardware y con TalkBack permanece pendiente.
+
+## API de productos (demo)
+
+En Ajustes, la tarjeta «Productos demo (API externa)» consulta por HTTPS `https://nora-core.tech-solutions.cl/api/demo/mobile/productos` y lista los productos recibidos (datos ficticios, no se guardan). Una prueba nueva (`ProductosApiTest`) valida el parseo del JSON con Robolectric. Total: 37 pruebas. La llamada real a la red no se prueba automáticamente; queda pendiente verificarla en dispositivo con conexión.

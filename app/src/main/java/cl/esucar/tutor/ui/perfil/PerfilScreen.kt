@@ -18,6 +18,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import cl.esucar.tutor.data.remote.ProductosApi
+import java.text.NumberFormat
+import java.util.Locale
 import android.Manifest
 import android.app.*
 import android.content.Intent
@@ -99,7 +104,50 @@ internal fun TutorScreenHost.settings() {
         }
 
         card { box ->
+            addText(box, "Productos demo (API externa)", 20f, ink, true)
+            addText(box, "Demostración de consumo de una API REST por HTTPS. Los productos son datos ficticios y no se guardan en el dispositivo.", 15f, muted)
+            button(box, "Cargar productos") { cargarProductos() }
+            productosBox = column().also { box.addView(it) }
+            mostrarProductos()
+        }
+
+        card { box ->
             addText(box, "Acerca del proyecto", 20f, ink, true)
             addText(box, "Tutor Virtual · DSY1105\nMVP académico basado en el caso ESUCAR. No es una aplicación oficial de Carabineros de Chile.\n\nSin servidor institucional, sin IA remota y sin envío de entregas. Las fechas iniciales son ejemplos relativos al primer uso; el docente puede editarlas. Al desinstalar se borran los datos locales.", 15f, muted)
         }
     }
+
+private fun TutorScreenHost.cargarProductos() {
+    if (productosCargando) return
+    productosCargando = true
+    mostrarProductos()
+    lifecycleScope.launch {
+        val resultado = withContext(Dispatchers.IO) { runCatching { ProductosApi.obtener() } }
+        productosCargando = false
+        resultado.onSuccess { productos = it }
+            .onFailure { toast("No se pudieron cargar los productos: ${it.message ?: "revisa tu conexión"}") }
+        mostrarProductos()
+    }
+}
+
+private fun TutorScreenHost.mostrarProductos() {
+    val box = productosBox ?: return
+    box.removeAllViews()
+    if (productosCargando) {
+        box.addView(com.google.android.material.progressindicator.CircularProgressIndicator(this).apply {
+            isIndeterminate = true; contentDescription = "Cargando productos"
+        }, LinearLayout.LayoutParams(dp(40), dp(40)))
+        return
+    }
+    val lista = productos ?: return
+    if (lista.isEmpty()) { addText(box, "La API no devolvió productos.", 14f, muted); return }
+    val precio = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("es-CL"))
+    addText(box, "${lista.size} productos recibidos", 14f, green, true)
+    lista.forEach { p ->
+        card(box, pale) { item ->
+            addText(item, p.nombre, 17f, ink, true)
+            addText(item, p.descripcion, 14f, muted)
+            addText(item, "${precio.format(p.precio)} · ${p.categoria} · ${if (p.stock > 0) "Stock: ${p.stock}" else "Sin stock"}", 14f, green)
+        }
+    }
+}

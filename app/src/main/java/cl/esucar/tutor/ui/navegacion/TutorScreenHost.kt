@@ -63,6 +63,9 @@ open class TutorScreenHost : ComponentActivity() {
     internal var deliveryError: TextView? = null
     internal var checklistLabel: TextView? = null
     internal var checklistProgress: ProgressBar? = null
+    internal var productos: List<cl.esucar.tutor.data.remote.Producto>? = null
+    internal var productosBox: LinearLayout? = null
+    internal var productosCargando = false
     internal val documentPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val stage=vm.stages.find { it.id==pickingStage }
         if(uri!=null && stage!=null) {

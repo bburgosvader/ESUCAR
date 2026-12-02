@@ -169,7 +169,7 @@ app/src/main/java/cl/esucar/tutor/
 
 **Tablero del equipo:** [Trello ESUCAR](https://trello.com/b/wgburVCk/esucar).
 
-El proyecto compila, cuenta con **36 pruebas aprobadas** y **cero errores de lint**. Se revisaron capturas de Android simulado. Quedan por validar en hardware los permisos y servicios nativos, TalkBack y el comportamiento en teléfono/tableta antes de la defensa.
+El proyecto compila, cuenta con **37 pruebas aprobadas** y **cero errores de lint**. Se revisaron capturas de Android simulado. Quedan por validar en hardware los permisos y servicios nativos, TalkBack y el comportamiento en teléfono/tableta antes de la defensa.
 
 El tablero distingue implementación verificada, pruebas pendientes en dispositivo y gestiones de entrega. La participación real de los tres integrantes debe evidenciarse con sus aportes y revisiones.
 
