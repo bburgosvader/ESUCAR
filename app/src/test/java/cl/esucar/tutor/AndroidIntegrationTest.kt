@@ -80,6 +80,16 @@ class AndroidIntegrationTest {
         assertEquals(DeliveryStatus.APPROVED,Repository(context).progress(Catalog.stages.first()).status)
         controller.pause().stop().destroy()
     }
+    @Test fun bitacoraDesdeEtapa() {
+        val controller=Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity=controller.get(); idle(); click(activity,"Abrir etapa")
+        field(activity,"Nuevo avance").setText("Revisé tres fuentes bibliográficas"); idle()
+        click(activity,"Guardar avance")
+        val stage=Catalog.stages.first()
+        assertEquals("Revisé tres fuentes bibliográficas",cl.esucar.tutor.data.repository.BitacoraRepository(context).listar(stage.id).single().texto)
+        assertTrue(views(activity).filterIsInstance<android.widget.TextView>().any { it.text.toString()=="Revisé tres fuentes bibliográficas" })
+        controller.pause().stop().destroy()
+    }
     @Test fun repositoryKeepsProgressAndLastGoodRemoteContent() {
         val repo=Repository(context); val stage=Catalog.stages.first()
         repo.save(stage,repo.progress(stage).copy(notes="Evidencia persistida",checked=setOf(0,2)))

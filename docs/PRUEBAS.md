@@ -51,3 +51,15 @@ Se adaptaron las pruebas de interacción a BottomNavigationView y a los errores 
 ## API de productos (demo)
 
 En Ajustes, la tarjeta «Productos demo (API externa)» consulta por HTTPS `https://nora-core.tech-solutions.cl/api/demo/mobile/productos` y lista los productos recibidos (datos ficticios, no se guardan). Una prueba nueva (`ProductosApiTest`) valida el parseo del JSON con Robolectric. Total: 37 pruebas. La llamada real a la red no se prueba automáticamente; queda pendiente verificarla en dispositivo con conexión.
+
+## Bitácora de avances (SQLite)
+
+En cada etapa, la tarjeta «04 / Bitácora de avances» permite al estudiante agregar entradas con fecha (3 a 500 caracteres) y eliminarlas; el docente solo las lee. Se guardan en SQLite (`BitacoraDb`, `BitacoraRepository`), una base por cuenta.
+
+| Prueba | Casos | Qué verifica |
+|---|---|---|
+| `BitacoraIntegrationTest` | 3 | CRUD contra SQLite real en Robolectric, orden por fecha, persistencia entre instancias, base separada por cuenta y textos con comillas sin romper la consulta |
+| `TutorViewModelTest.bitacoraValidaAntesDeGuardarYSoloEstudianteEdita` | 1 | Validación antes de guardar, limpieza del borrador y bloqueo de edición para el rol docente |
+| `AndroidIntegrationTest.bitacoraDesdeEtapa` | 1 | Flujo de pantalla: escribir, «Guardar avance» y ver la entrada guardada en SQLite |
+
+Total: 42 pruebas. Verificación en Android simulado (Robolectric); queda pendiente probar en dispositivo.
