@@ -8,6 +8,9 @@ flowchart TD
     VM --> P[TutorStore]
     P --> R[Repository]
     R --> D[SharedPreferences / catálogo local]
+    VM --> BS[BitacoraStore]
+    BS --> BR[BitacoraRepository]
+    BR --> DB[(SQLite bitacora_*.db)]
     UI --> N[DeviceIntents y Reminders]
     UI --> S[ContentSync / JobScheduler]
     S --> R
@@ -21,7 +24,7 @@ flowchart TD
 
 ## Conservación de estado
 
-El ViewModel sobrevive a recreaciones de la Activity. La Activity guarda navegación y borradores en `onSaveInstanceState` para restaurarlos después de recreación de proceso. Los datos válidos se persisten en SharedPreferences. Los borradores inválidos no reemplazan datos válidos y pueden corregirse al regresar al formulario.
+El ViewModel sobrevive a recreaciones de la Activity. La Activity guarda navegación y borradores en `onSaveInstanceState` para restaurarlos después de recreación de proceso. Los datos válidos se persisten en SharedPreferences. La bitácora de avances usa SQLite: `BitacoraDb` (SQLiteOpenHelper, versión 1, tabla `avances`) y `BitacoraRepository` (implementa `BitacoraStore`) con `ContentValues` y argumentos `?`. El nombre de la base deriva del archivo de la cuenta activa y se resuelve en cada operación, así cada cuenta tiene su propia bitácora. Los borradores inválidos no reemplazan datos válidos y pueden corregirse al regresar al formulario.
 
 ## Animaciones
 
@@ -38,12 +41,15 @@ MainActivity.kt              Punto de entrada (6 líneas)
 TutorApp.kt                  Inicio y contenedor de la aplicación
 data/
   local/Catalog.kt           Guías y FAQ incluidas
+  local/BitacoraDb.kt        SQLite de la bitácora (SQLiteOpenHelper)
   repository/Repository.kt  Persistencia local
+  repository/BitacoraRepository.kt  CRUD SQLite de la bitácora
   remote/ContentSyncService.kt  Actualización HTTPS
 di/AppContainer.kt          Construcción e inyección de dependencias
 domain/
   model/Domain.kt            Modelos y reglas de estados
   repository/TutorStore.kt   Contrato del repositorio
+  repository/BitacoraStore.kt  Contrato de la bitácora
   validacion/FormValidator.kt  Validaciones puras
 nativo/                     Documentos, calendario y notificaciones
 ui/
