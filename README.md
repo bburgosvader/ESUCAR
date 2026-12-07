@@ -34,7 +34,7 @@ El archivo está incluido en el repositorio. [Guion](docs/video/GuionVideoESUCAR
 - **Cuentas locales:** contraseñas derivadas con PBKDF2 y sal aleatoria; avances separados por cuenta y cierre de sesión sin borrar los datos.
 - **Inicio:** hitos aprobados, próxima etapa, fecha de entrega y advertencias de vencimiento.
 - **Guía metodológica:** seis etapas, desde planteamiento hasta informe final, distribuidas en Trabajo de Título I, II y III.
-- **Etapas:** orientación, formato, criterios de revisión, checklist persistente y notas con guardado automático válido.
+- **Etapas:** orientación, formato, criterios de revisión, checklist persistente, notas con guardado automático válido y **bitácora de avances** guardada en SQLite (agregar y eliminar entradas con fecha).
 - **Documentos:** vincular y abrir archivos con el selector de Android.
 - **Entregas:** Por iniciar → En desarrollo → Enviado → Aprobado. Enviado registra un estado local; no transmite archivos al profesor.
 - **Consultas:** 15 FAQ, búsqueda sin distinguir tildes/mayúsculas y filtro por categoría.
@@ -60,7 +60,7 @@ El cambio de perfil es una simulación académica, no una autorización instituc
 | Validaciones desacopladas | `domain/validacion/`, ViewModels y pruebas en `app/src/test/` |
 | Navegación funcional | `ui/navegacion/`, barra inferior y botón Atrás |
 | Gestión de estado MVVM | `TutorViewModel`, `LoginViewModel` y `StateFlow` |
-| Persistencia local | SharedPreferences: cuentas, sesión, avances y contenido |
+| Persistencia local | SharedPreferences: cuentas, sesión, avances y contenido · SQLite (`BitacoraDb`): bitácora de avances por etapa |
 | Recursos nativos (3) | Documentos, notificaciones/AlarmManager y calendario (`nativo/`) |
 | Animaciones | Entrada de pantalla, barras de progreso, respuesta de errores e indicadores de carga |
 
@@ -121,7 +121,7 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`. La primera sincronización y l
 Patrón **MVVM** con separación de responsabilidades e inyección manual:
 
 ```text
-UI (Android Views/Material 3) → ViewModel → Repository → SharedPreferences
+UI (Android Views/Material 3) → ViewModel → Repository → SharedPreferences / SQLite
              ↑                  │
              └──── StateFlow ───┘
 ```
@@ -151,7 +151,7 @@ app/src/main/java/cl/esucar/tutor/
     └── theme/              Paleta institucional de referencia
 ```
 
-**Tecnologías:** Kotlin integrado en AGP 9.2.1 · Android Views · Material Components 1.14.0 con tema Material 3 · AndroidX Activity/Lifecycle/ViewModel · StateFlow/Coroutines · SharedPreferences · AlarmManager · JobScheduler · JUnit 4 · Robolectric 4.17.
+**Tecnologías:** Kotlin integrado en AGP 9.2.1 · Android Views · Material Components 1.14.0 con tema Material 3 · AndroidX Activity/Lifecycle/ViewModel · StateFlow/Coroutines · SharedPreferences · SQLite · AlarmManager · JobScheduler · JUnit 4 · Robolectric 4.17.
 
 ## Documentación
 
@@ -169,7 +169,7 @@ app/src/main/java/cl/esucar/tutor/
 
 **Tablero del equipo:** [Trello ESUCAR](https://trello.com/b/wgburVCk/esucar).
 
-El proyecto compila, cuenta con **36 pruebas aprobadas** y **cero errores de lint**. Se revisaron capturas de Android simulado. Quedan por validar en hardware los permisos y servicios nativos, TalkBack y el comportamiento en teléfono/tableta antes de la defensa.
+El proyecto compila, cuenta con **42 pruebas aprobadas** y **cero errores de lint**. Se revisaron capturas de Android simulado. Quedan por validar en hardware los permisos y servicios nativos, TalkBack y el comportamiento en teléfono/tableta antes de la defensa.
 
 El tablero distingue implementación verificada, pruebas pendientes en dispositivo y gestiones de entrega. La participación real de los tres integrantes debe evidenciarse con sus aportes y revisiones.
 

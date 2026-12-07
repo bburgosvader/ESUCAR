@@ -27,9 +27,18 @@ class MemoryStore : TutorStore {
     override fun faqs()=Catalog.faqs
 }
 
+class MemoryBitacora : BitacoraStore {
+    private val avances=mutableListOf<Avance>()
+    private var siguiente=1L
+    override fun listar(etapa: String)=avances.filter { it.etapa==etapa }.sortedByDescending { it.id }
+    override fun agregar(etapa: String,texto: String)=siguiente++.also { avances+=Avance(it,etapa,texto,it) }
+    override fun eliminar(id: Long)=avances.removeIf { it.id==id }
+}
+
 class TutorViewModelTest {
     private val store=MemoryStore()
-    private val vm=TutorViewModel(store)
+    private val bitacora=MemoryBitacora()
+    private val vm=TutorViewModel(store,bitacora)
     private val stage=Catalog.stages.first()
     @Test fun invalidProfileNeverPersistsAndPublishesFieldError() {
         vm.edit("name",FieldKind.NAME,"")
@@ -65,6 +74,24 @@ class TutorViewModelTest {
         assertTrue(vm.transition(stage,DeliveryStatus.IN_PROGRESS))
         assertEquals(DeliveryStatus.IN_PROGRESS,store.progress(stage).status)
     }
+    @Test fun bitacoraValidaAntesDeGuardarYSoloEstudianteEdita() {
+        vm.edit("avance_${stage.id}",FieldKind.AVANCE,"ok")
+        assertFalse(vm.agregarAvance(stage))
+        assertTrue(vm.ui.errors.containsKey("avance_${stage.id}"))
+        assertTrue(vm.avances(stage).isEmpty())
+        vm.edit("avance_${stage.id}",FieldKind.AVANCE,"  Redacté el planteamiento del problema  ")
+        assertTrue(vm.agregarAvance(stage))
+        assertEquals("Redacté el planteamiento del problema",vm.avances(stage).single().texto)
+        assertEquals("",vm.draft("avance_${stage.id}",""))
+        val id=vm.avances(stage).single().id
+        vm.switchRole()
+        vm.edit("avance_${stage.id}",FieldKind.AVANCE,"Avance escrito por docente")
+        assertFalse(vm.agregarAvance(stage))
+        assertFalse(vm.eliminarAvance(id))
+        vm.switchRole()
+        assertTrue(vm.eliminarAvance(id))
+        assertTrue(vm.avances(stage).isEmpty())
+    }
     @Test fun invalidDraftSurvivesNavigationWithoutOverwritingValidData() {
         vm.saveNotes(stage,"Nota válida")
         vm.saveNotes(stage,"x".repeat(2001))
@@ -75,7 +102,7 @@ class TutorViewModelTest {
     @Test fun stateCanBeRestoredAfterProcessRecreation() {
         vm.navigate("Guía",stage.id)
         vm.edit("name",FieldKind.NAME,"Nombre sin guardar")
-        val recreated=TutorViewModel(store)
+        val recreated=TutorViewModel(store,bitacora)
         recreated.restore(vm.ui)
         assertEquals(stage.id,recreated.ui.selected)
         assertEquals("Nombre sin guardar",recreated.draft("name",""))
@@ -94,7 +121,7 @@ class TutorViewModelTest {
         vm.switchRole()
         assertTrue(vm.transition(stage,DeliveryStatus.APPROVED))
         assertEquals(1,vm.approved)
-        assertEquals(1,TutorViewModel(store).approved)
+        assertEquals(1,TutorViewModel(store,bitacora).approved)
     }
     @Test fun deniedNotificationPermissionDisablesPreference() {
         vm.setReminders(true)

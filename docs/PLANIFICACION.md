@@ -16,7 +16,7 @@ Se trasladaron las cuatro tarjetas técnicas iniciales a **Completado · verific
 | Por validar en dispositivo | 2 | Documentos/notificaciones/calendario con servicios reales; teléfono/tableta/giro/fuente grande/TalkBack |
 | Pendiente del equipo | 3 | Asignación y aportes reales; número de equipo/publicación/acceso del docente; defensa y entrega en AVA |
 
-Las tareas completadas cuentan con implementación o artefactos revisados. La suite de la app tiene 36 pruebas aprobadas y lint sin errores; las pruebas simuladas no completan las tarjetas de hardware.
+Las tareas completadas cuentan con implementación o artefactos revisados. La suite de la app tiene 37 pruebas aprobadas y lint sin errores; las pruebas simuladas no completan las tarjetas de hardware.
 
 ## Evidencias
 

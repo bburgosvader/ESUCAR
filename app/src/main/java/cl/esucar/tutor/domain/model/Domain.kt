@@ -27,3 +27,6 @@ object Rules {
     fun overdue(progress: Progress, today: LocalDate) = progress.date < today &&
         progress.status != DeliveryStatus.APPROVED && progress.status != DeliveryStatus.SUBMITTED
 }
+
+/** Entrada de la bitácora de avances de una etapa (tabla SQLite «avances»). creado = epoch en milisegundos. */
+data class Avance(val id: Long, val etapa: String, val texto: String, val creado: Long)

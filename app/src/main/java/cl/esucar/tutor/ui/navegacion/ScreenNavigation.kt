@@ -46,7 +46,7 @@ import cl.esucar.tutor.R
 internal fun TutorScreenHost.navigate(destination: String) { vm.navigate(destination) }
 
 internal fun TutorScreenHost.render() {
-        authFields.clear(); authError=null; fields.clear(); syncStatus=null; syncSpinner=null; syncButton=null; deliveryError=null; checklistLabel=null; checklistProgress=null
+        authFields.clear(); authError=null; fields.clear(); syncStatus=null; syncSpinner=null; syncButton=null; deliveryError=null; checklistLabel=null; checklistProgress=null; productosBox=null
         val root = column().apply { setBackgroundColor(Color.rgb(244, 247, 243)) }
         root.setOnApplyWindowInsetsListener { view, insets ->
             if (android.os.Build.VERSION.SDK_INT >= 30) {

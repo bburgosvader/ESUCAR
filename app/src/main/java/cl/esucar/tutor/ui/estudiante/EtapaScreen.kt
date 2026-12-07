@@ -96,6 +96,25 @@ internal fun TutorScreenHost.detail(stage: Stage) {
                 catch (_: Exception) { toast("No se pudo abrir. Comprueba que el archivo existe y vuelve a vincularlo.") }
             }
         }
+        card { box ->
+            addText(box, "04  /  Bitácora de avances", 20f, ink, true)
+            addText(box, "Registra lo que avanzaste. Se guarda en este dispositivo (SQLite).", 14f, muted)
+            if (student) {
+                input(box,"Nuevo avance","",true,"avance_${stage.id}",FieldKind.AVANCE,"Entre 3 y 500 caracteres")
+                button(box,"Guardar avance",true) { if(!vm.agregarAvance(stage)) focusFirstError() }
+            }
+            val avances = vm.avances(stage)
+            if (avances.isEmpty()) addText(box, "Aún no hay avances registrados.", 14f, muted)
+            avances.forEach { avance ->
+                val fecha = java.time.Instant.ofEpochMilli(avance.creado).atZone(java.time.ZoneId.systemDefault())
+                addText(box, fecha.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")), 13f, green, true)
+                addText(box, avance.texto)
+                if (student) button(box,"Eliminar avance") {
+                    AlertDialog.Builder(this).setTitle("Eliminar avance").setMessage("¿Quieres eliminar este avance de la bitácora?")
+                        .setNegativeButton("Cancelar", null).setPositiveButton("Eliminar") { _, _ -> vm.eliminarAvance(avance.id) }.show()
+                }
+            }
+        }
         if (p.feedback.isNotBlank()) card(tint = pale) { addText(it, "Retroalimentación docente", 19f, green, true); addText(it, p.feedback) }
         if (student) {
             when (p.status) {

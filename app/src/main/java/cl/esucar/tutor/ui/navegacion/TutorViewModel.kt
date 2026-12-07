@@ -23,7 +23,7 @@ data class TutorUiState(
     val syncMessage: String = "La actualización automática requiere una fuente HTTPS y conexión."
 )
 
-class TutorViewModel(private val store: TutorStore) : ViewModel() {
+class TutorViewModel(private val store: TutorStore, private val bitacora: BitacoraStore) : ViewModel() {
     private val mutableState = MutableStateFlow(TutorUiState())
     val state: StateFlow<TutorUiState> = mutableState.asStateFlow()
     val ui: TutorUiState get() = state.value
@@ -76,6 +76,21 @@ class TutorViewModel(private val store: TutorStore) : ViewModel() {
     }
     fun saveNotes(stage: Stage,text: String) {
         if(editable(stage) && edit("notes_${stage.id}",FieldKind.NOTES,text)) store.save(stage,progress(stage).copy(notes=text))
+    }
+    /** Bitácora SQLite: consultas pequeñas y locales, se leen al dibujar la etapa. */
+    fun avances(stage: Stage) = bitacora.listar(stage.id)
+    fun agregarAvance(stage: Stage): Boolean {
+        if(role!=Role.STUDENT) return false
+        val key="avance_${stage.id}"
+        val texto=draft(key,"")
+        if(!edit(key,FieldKind.AVANCE,texto)) return false
+        bitacora.agregar(stage.id,texto.trim())
+        update { it.copy(drafts=it.drafts-key, touched=it.touched-key) }
+        message("Avance guardado en la bitácora"); refresh(); return true
+    }
+    fun eliminarAvance(id: Long): Boolean {
+        if(role!=Role.STUDENT || !bitacora.eliminar(id)) return false
+        message("Avance eliminado"); refresh(); return true
     }
     fun saveFeedback(stage: Stage,text: String) {
         if(role==Role.TEACHER && edit("feedback_${stage.id}",FieldKind.FEEDBACK,text)) store.save(stage,progress(stage).copy(feedback=text))
