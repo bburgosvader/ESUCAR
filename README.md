@@ -1,180 +1,181 @@
 # Tutor Virtual ESUCAR
 
-Aplicación móvil Android (**Kotlin + Android Views + Material 3**) que funciona como tutor virtual para Trabajo de Título I, II y III de la Escuela de Suboficiales de Carabineros de Chile (ESUCAR).
+Aplicación móvil Android (**Kotlin + Android Views + Material 3**) con **microservicios propios** (Node.js + Express + SQLite) que acompaña a los estudiantes de la Escuela de Suboficiales de Carabineros de Chile (ESUCAR) en su Trabajo de Título I, II y III. Guía cada etapa, registra avances en una bitácora que el profesor guía puede comentar, gestiona la revisión de hitos y avisa de los feriados que afectan las entregas.
 
-Guía al estudiante en la construcción de su trabajo, centraliza pautas y permite registrar avances y resolver dudas frecuentes, **incluso sin conexión**. Incluye revisión docente de demostración, aprobación de hitos y retroalimentación.
-
-> Proyecto académico **DSY1105 · Desarrollo de Aplicaciones Móviles**, Duoc UC · Evaluación Parcial 2 · Versión **1.3.0**. No es una aplicación oficial de la institución.
+> Proyecto académico **DSY1105 · Desarrollo de Aplicaciones Móviles**, Duoc UC · Evaluación Final Transversal · Versión **2.0.0**. No es una aplicación oficial de la institución.
 
 ## Integrantes
 
-| Nombre |
-|---|
-| Ignacio Moya |
-| Bryan Burgos |
-| Felipe Rios |
+| Nombre | GitHub |
+|---|---|
+| Ignacio Moya | — |
+| Bryan Burgos | [bburgosvader](https://github.com/bburgosvader) |
+| Felipe Rios | [rfelipe715](https://github.com/rfelipe715) |
 
 ## Video explicativo
 
 [![Ver tutorial de uso de ESUCAR](docs/video/VideoESUCAR.png)](docs/video/VideoESUCAR.mp4)
 
-[**Ver o descargar VideoESUCAR.mp4**](docs/video/VideoESUCAR.mp4)
+[**Ver o descargar VideoESUCAR.mp4**](docs/video/VideoESUCAR.mp4) · [Guion](docs/video/GuionVideoESUCAR.txt) · [Ficha técnica](docs/video/FichaVideoESUCAR.txt). *(Video de la versión 1.3; no muestra el backend ni los roles.)*
 
-Tutorial de **78 segundos**, resolución **1280 × 720 (720p)**, formato **MP4/H.264** y peso **1,29 MB**. Presenta capturas renderizadas de la app con textos explicativos, sin locución.
+## Estructura del repositorio
 
-Recorrido: registro e ingreso → inicio → guía → lista de avance y notas → registro de envío → revisión docente → consultas y recordatorios.
-
-El archivo está incluido en el repositorio. [Guion](docs/video/GuionVideoESUCAR.txt) · [Ficha técnica](docs/video/FichaVideoESUCAR.txt).
-
-## Funcionalidades implementadas
-
-### Estudiante
-
-- **Registro e ingreso:** validación por campo, confirmación de contraseña, mostrar/ocultar contraseña y sesión recordada.
-- **Cuentas locales:** contraseñas derivadas con PBKDF2 y sal aleatoria; avances separados por cuenta y cierre de sesión sin borrar los datos.
-- **Inicio:** hitos aprobados, próxima etapa, fecha de entrega y advertencias de vencimiento.
-- **Guía metodológica:** seis etapas, desde planteamiento hasta informe final, distribuidas en Trabajo de Título I, II y III.
-- **Etapas:** orientación, formato, criterios de revisión, checklist persistente, notas con guardado automático válido y **bitácora de avances** guardada en SQLite (agregar y eliminar entradas con fecha).
-- **Documentos:** vincular y abrir archivos con el selector de Android.
-- **Entregas:** Por iniciar → En desarrollo → Enviado → Aprobado. Enviado registra un estado local; no transmite archivos al profesor.
-- **Consultas:** 15 FAQ, búsqueda sin distinguir tildes/mayúsculas y filtro por categoría.
-- **Calendario:** abrir un borrador de evento de entrega para que el usuario lo confirme.
-- **Recordatorios:** alarmas y notificaciones locales con permiso, prueba de aviso y reprogramación tras reinicio.
-- **Contenidos:** guías y avances sin conexión; actualización opcional de FAQ desde JSON HTTPS.
-
-### Profesor guía (demostración)
-
-- Cambiar a docente desde **Ajustes**, dentro de la cuenta local.
-- Revisar un hito enviado, escribir retroalimentación y aprobar o solicitar correcciones.
-- Editar fecha, formato requerido y criterios de revisión de cada etapa.
-- Consultar el progreso actualizado después de la revisión.
-
-El cambio de perfil es una simulación académica, no una autorización institucional. No existen cuentas docentes remotas ni un servidor multiusuario.
-
-### Requisitos de la evaluación cubiertos
-
-| Requisito | Dónde |
+| Carpeta | Contenido |
 |---|---|
-| Diseño visual Material 3 | Tema Material 3, `ui/theme/`, botones, tarjetas, campos y navegación Material |
-| Formularios validados con iconos y mensajes | Login/registro, perfil, fecha, formato, criterios, notas, retroalimentación y URL |
-| Validaciones desacopladas | `domain/validacion/`, ViewModels y pruebas en `app/src/test/` |
-| Navegación funcional | `ui/navegacion/`, barra inferior y botón Atrás |
-| Gestión de estado MVVM | `TutorViewModel`, `LoginViewModel` y `StateFlow` |
-| Persistencia local | SharedPreferences: cuentas, sesión, avances y contenido · SQLite (`BitacoraDb`): bitácora de avances por etapa |
-| Recursos nativos (3) | Documentos, notificaciones/AlarmManager y calendario (`nativo/`) |
-| Animaciones | Entrada de pantalla, barras de progreso, respuesta de errores e indicadores de carga |
+| `app/` | Código fuente de la app Android |
+| `backend/usuarios-service/` | Microservicio de usuarios, autenticación y roles |
+| `backend/avances-service/` | Microservicio de bitácora, entregas y resumen |
+| `keystore/` | Keystore `esucar-release.jks` para firmar el APK |
+| `docs/` | Arquitectura, rúbrica, pruebas, planificación y video |
 
-[Detalle de la rúbrica](docs/RUBRICA.md) · [Diseño Material 3 e identidad visual](docs/DISENO_MATERIAL3.md).
+## Funcionalidades
+
+### Acceso y perfil
+- Registro, inicio de sesión y **recuperación de contraseña** con código de 6 dígitos.
+- **Modificación de perfil** (nombre y correo) y cambio de contraseña.
+- Sesión recordada con token JWT; contraseñas protegidas con bcrypt en el backend.
+
+### Cuatro roles con privilegios diferenciados
+| Rol | Privilegios |
+|---|---|
+| **Estudiante** | Trabaja las etapas (checklist, notas, documentos), crea/edita/elimina avances y envía hitos a revisión |
+| **Profesor guía** | Aprueba o devuelve hitos con retroalimentación, comenta avances, edita la pauta de referencia |
+| **Coordinador** | Lo del profesor guía + resumen general de avances y listado de usuarios |
+| **Administrador** | Cambia roles y elimina cuentas; ve el resumen. No evalúa trabajos |
+
+Los roles se modelan con herencia y polimorfismo (`domain/model/Usuario.kt`).
+
+### Trabajo de título
+- **Guía metodológica** de seis etapas, con orientación, formato, criterios y checklist.
+- **Bitácora de avances** (CRUD completo) guardada en `avances-service`, con copia SQLite para verla sin conexión.
+- **Entregas:** Por iniciar → En desarrollo → Enviado → Aprobado / devuelto. La revisión del profesor llega a la app del estudiante.
+- **Panel de Gestión** según el rol: hitos por revisar, avances sin comentario, resumen y usuarios.
+- **Productos demo** (API externa indicada por el docente): listado en Ajustes.
+- **Feriados de Chile** (API externa): próximos feriados en Inicio y aviso si una entrega cae en feriado.
+- **Consultas:** 15 preguntas frecuentes con búsqueda y filtro; actualización opcional desde JSON HTTPS.
+
+### Recursos nativos
+- **Documentos:** vincular y abrir archivos con el selector de Android (SAF).
+- **Notificaciones y alarmas:** recordatorios de entrega con permiso `POST_NOTIFICATIONS`, reprogramados al reiniciar.
+- **Calendario:** crear un evento con la fecha de entrega.
+
+## Endpoints
+
+### Propios · `usuarios-service` (`http://<host>:3001`)
+
+| Método | Ruta | Uso en la app |
+|---|---|---|
+| POST | `/api/auth/registro` | Crear cuenta |
+| POST | `/api/auth/login` | Iniciar sesión |
+| POST | `/api/auth/recuperar` | Pedir código de recuperación |
+| POST | `/api/auth/restablecer` | Cambiar contraseña con el código |
+| GET / PUT | `/api/usuarios/me` | Ver / modificar perfil |
+| PUT | `/api/usuarios/me/password` | Cambiar contraseña |
+| GET | `/api/usuarios` | Listado (coordinador, administrador) |
+| PUT | `/api/usuarios/:id/rol` | Cambiar rol (administrador) |
+| DELETE | `/api/usuarios/:id` | Eliminar cuenta (administrador) |
+
+### Propios · `avances-service` (`http://<host>:3002`)
+
+| Método | Ruta | Uso en la app |
+|---|---|---|
+| GET | `/api/avances?etapa=&pendientes=` | Bitácora de una etapa / avances sin comentario |
+| POST | `/api/avances` | Registrar avance (estudiante) |
+| PUT | `/api/avances/:id` | Editar texto (estudiante) o comentar (profesor/coordinador) |
+| DELETE | `/api/avances/:id` | Eliminar avance |
+| GET | `/api/avances/resumen` | Resumen general (docentes, administrador) |
+| GET | `/api/entregas?estado=` | Estado de los hitos |
+| PUT | `/api/entregas/:etapa` | Enviar hito a revisión (estudiante) |
+| PUT | `/api/entregas/:id/revision` | Aprobar o devolver (profesor/coordinador) |
+
+Detalle de cuerpos, roles y variables de entorno: [backend/README.md](backend/README.md).
+
+### Externos
+
+| Método | URL | Uso |
+|---|---|---|
+| GET | `https://nora-core.tech-solutions.cl/api/demo/mobile/productos` | API de productos indicada por el docente; se muestra en **Ajustes → Productos demo** |
+| GET | `https://date.nager.at/api/v3/PublicHolidays/{año}/CL` | Feriados nacionales de Chile (consumido con Retrofit) |
 
 ## Cómo ejecutar
 
-### Requisitos
+### 1. Backend
 
-- Android Studio compatible con **AGP 9.2.1** y **Gradle 9.4.1** (Wrapper incluido).
-- **JDK 17 o superior**, probado con JDK 21.
-- SDK Platform **37** y Build Tools **36.0.0**.
-- Teléfono o emulador **Android 8.0/API 26** o superior. Recomendado API 33+ para probar el permiso de notificaciones.
-
-### Pasos
-
-1. Clona el repositorio:
-
-   ```bash
-   git clone https://github.com/bburgosvader/ESUCAR.git
-   ```
-
-2. Abre la carpeta `ESUCAR` con **Android Studio → File → Open**.
-3. Espera la sincronización de Gradle y configura la ruta del SDK si se solicita.
-4. Selecciona el dispositivo y ejecuta **app → Run**.
-
-En PowerShell:
-
-```powershell
-.\gradlew.bat assembleDebug testDebugUnitTest lintDebug
-```
-
-En macOS/Linux:
+Requiere **Node.js 22.13 o superior** (recomendado Node 24 LTS).
 
 ```bash
-chmod +x gradlew
-./gradlew assembleDebug testDebugUnitTest lintDebug
+cd backend
+npm run install:all
+npm start          # usuarios-service :3001 y avances-service :3002
 ```
 
-APK: `app/build/outputs/apk/debug/app-debug.apk`. La primera sincronización y las primeras pruebas necesitan internet para descargar dependencias y Android simulado de Robolectric.
+Alternativa: `docker compose up --build` dentro de `backend/`. Pruebas: `npm test`.
 
-### Datos para probar
+**Cuentas demo** (contraseña `Esucar2026!`): `estudiante@esucar.cl`, `profesor@esucar.cl`, `coordinador@esucar.cl`, `admin@esucar.cl`.
 
-- No hay credenciales predeterminadas. Selecciona **Primera vez · Crear cuenta** y registra nombre, correo y contraseña de **8–128 caracteres**.
-- Puedes utilizar un correo de prueba como `estudiante@example.org` y una contraseña creada por ti. La cuenta pertenece a ese dispositivo.
-- La primera cuenta recupera una sola vez el avance de versiones anteriores; las siguientes tienen datos separados.
-- Flujo completo: comenzar una etapa → completar checklist → agregar notas/documento → marcar enviado → cambiar a docente demo → aprobar/devolver → regresar a estudiante.
-- Para actualizar FAQ, guarda esta fuente en Ajustes y pulsa **Actualizar ahora**:
+### 2. App Android
 
-  ```text
-  https://raw.githubusercontent.com/bburgosvader/ESUCAR/main/docs/faq-ejemplo.json
-  ```
+Requisitos: Android Studio compatible con **AGP 9.2.1 / Gradle 9.4.1**, JDK 17+ y SDK 37. Dispositivo Android 8.0 (API 26) o superior.
 
-> Las guías, pautas y fechas iniciales son de ejemplo. Deben validarse con el docente. El estado Enviado no reemplaza el canal de entrega de la asignatura.
+1. Abre la carpeta `ESUCAR` en Android Studio y espera la sincronización de Gradle.
+2. **Emulador:** no hay que configurar nada; la app usa `10.0.2.2` (tu PC visto desde el emulador).
+3. **Teléfono físico** (misma red Wi‑Fi que el PC):
+   - En `gradle.properties` agrega `esucar.backendHost=192.168.X.X` con la IP de tu PC.
+   - Agrega esa IP en `app/src/main/res/xml/network_security_config.xml`.
+4. Ejecuta **app → Run**.
+
+```bash
+./gradlew testDebugUnitTest            # pruebas unitarias
+./gradlew jacocoLogicReport            # cobertura de la lógica (≥ 80 %)
+./gradlew assembleRelease              # APK firmado
+```
+
+En Windows usa `.\gradlew.bat` en vez de `./gradlew`.
+
+## APK firmado
+
+| Elemento | Ubicación |
+|---|---|
+| Keystore (.jks) | `keystore/esucar-release.jks` (alias `esucar`, RSA 2048, validez 10 000 días) |
+| Configuración de firma | `keystore.properties` + `signingConfigs.release` en `app/build.gradle.kts` |
+| APK generado | `app/build/outputs/apk/release/app-release.apk` (tras `assembleRelease` o *Build → Generate Signed App Bundle / APK*) |
+
+> El `.jks` y sus contraseñas se versionan solo porque la pauta lo exige. En un proyecto real se mantienen fuera del repositorio.
 
 ## Arquitectura
 
-Patrón **MVVM** con separación de responsabilidades e inyección manual:
+**MVVM** por capas con inyección manual de dependencias. Detalle en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
 
 ```text
-UI (Android Views/Material 3) → ViewModel → Repository → SharedPreferences / SQLite
-             ↑                  │
-             └──── StateFlow ───┘
+Pantallas ──eventos──▶ ViewModels ──▶ Repositorios ──▶ SharedPreferences / SQLite (local)
+    ▲                     │                    └──────▶ Retrofit ──▶ microservicios propios (JWT)
+    └──── StateFlow ──────┘                                    └──▶ API externa de feriados
 ```
 
-```text
-app/src/main/java/cl/esucar/tutor/
-├── MainActivity.kt          Punto de entrada Android
-├── TutorApp.kt              Application y contenedor
-├── di/AppContainer.kt       Inyección manual de dependencias
-├── domain/
-│   ├── model/              Modelos y reglas de estados
-│   ├── repository/         Contrato TutorStore
-│   ├── validacion/         Formularios y credenciales
-│   └── seguridad/          Derivación/verificación de contraseñas
-├── data/
-│   ├── local/              Catálogo metodológico y FAQ
-│   ├── repository/         Autenticación, sesión y persistencia
-│   └── remote/             HTTPS y JobScheduler
-├── nativo/                 Documentos, calendario y recordatorios
-└── ui/
-    ├── auth/               Ingreso y registro
-    ├── components/         Campos, tarjetas, animaciones e identidad
-    ├── estudiante/         Inicio, guía, etapa y consultas
-    ├── profesor/           Revisión y edición de pauta/fecha
-    ├── perfil/             Cuenta, ajustes y cierre de sesión
-    ├── navegacion/         Host, navegación y estado académico
-    └── theme/              Paleta institucional de referencia
-```
+| Almacenamiento | Qué guarda |
+|---|---|
+| **Externo** (SQLite de cada microservicio) | Cuentas, roles, bitácora, comentarios y estado de las entregas |
+| **Local** (SharedPreferences + SQLite) | Sesión, checklist, notas, documento vinculado, preferencias y copia de la bitácora |
 
-**Tecnologías:** Kotlin integrado en AGP 9.2.1 · Android Views · Material Components 1.14.0 con tema Material 3 · AndroidX Activity/Lifecycle/ViewModel · StateFlow/Coroutines · SharedPreferences · SQLite · AlarmManager · JobScheduler · JUnit 4 · Robolectric 4.17.
+**Tecnologías:** Kotlin · Android Views · Material Components 1.14 (Material 3) · ViewModel + StateFlow + Coroutines · Retrofit 2.11 + Gson + OkHttp · SQLite · AlarmManager · JobScheduler · JUnit 4 · MockK · Robolectric · JaCoCo · Node.js 22 · Express 4 · SQLite · JWT · bcrypt.
 
 ## Documentación
 
 | Documento | Para qué sirve |
 |---|---|
-| [Arquitectura](docs/ARQUITECTURA.md) | Capas, paquetes, estado y dependencias |
-| [Rúbrica](docs/RUBRICA.md) | Evidencias por indicador y pendientes académicos |
+| [Rúbrica EFT](docs/RUBRICA.md) | Dónde se cumple cada indicador y qué queda pendiente |
+| [Arquitectura](docs/ARQUITECTURA.md) | Capas, roles, flujo de entregas y paquetes |
+| [Pruebas](docs/PRUEBAS.md) | Pruebas automatizadas, cobertura y prueba manual |
+| [Acceso y roles](docs/LOGIN.md) | Registro, recuperación, perfil y cuentas demo |
+| [Backend](backend/README.md) | Microservicios, endpoints y variables |
 | [Planificación](docs/PLANIFICACION.md) | Seguimiento de tareas y equipo |
-| [Pruebas](docs/PRUEBAS.md) | Cobertura automatizada y revisión manual |
-| [Acceso local](docs/LOGIN.md) | Registro, sesión, aislamiento y alcance |
-| [Diseño Material 3](docs/DISENO_MATERIAL3.md) | Siete requisitos, colores y origen del logo |
-| [Video explicativo](docs/video/VideoESUCAR.mp4) | Tutorial de uso de 78 segundos |
+| [Diseño Material 3](docs/DISENO_MATERIAL3.md) | Colores, tipografía e identidad visual |
 
-## Planificación y verificación
+## Trabajo colaborativo
 
-**Tablero del equipo:** [Trello ESUCAR](https://trello.com/b/wgburVCk/esucar).
-
-El proyecto compila, cuenta con **42 pruebas aprobadas** y **cero errores de lint**. Se revisaron capturas de Android simulado. Quedan por validar en hardware los permisos y servicios nativos, TalkBack y el comportamiento en teléfono/tableta antes de la defensa.
-
-El tablero distingue implementación verificada, pruebas pendientes en dispositivo y gestiones de entrega. La participación real de los tres integrantes debe evidenciarse con sus aportes y revisiones.
+- **Tablero:** [Trello ESUCAR](https://trello.com/b/wgburVCk/esucar).
+- **Commits por integrante:** `git shortlog -sne --all` muestra los aportes de cada persona. Los cambios de esta versión se integran por Pull Request para que el resto del equipo los revise.
 
 ## Contexto del caso
 
-Caso académico DSY1105 del CITT Duoc UC para acompañar el Trabajo de Título en ESUCAR. Busca reducir consultas repetitivas y mejorar el seguimiento de entregables con una herramienta móvil de acceso continuo.
-
-Los datos viven en el dispositivo, sin conexión con servidores institucionales. No hay sincronización de avances entre teléfonos ni calificaciones oficiales. Los recordatorios son aproximados y Android puede posponerlos para ahorrar batería. Desinstalar elimina las cuentas y sus datos.
+Caso académico DSY1105 del CITT Duoc UC para acompañar el Trabajo de Título en ESUCAR. Busca reducir las consultas repetitivas y mejorar el seguimiento de entregables con una herramienta móvil. Las guías, pautas y fechas iniciales son de ejemplo y deben validarse con el docente.

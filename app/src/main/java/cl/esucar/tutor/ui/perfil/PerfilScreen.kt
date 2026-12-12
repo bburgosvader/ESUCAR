@@ -20,9 +20,9 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import cl.esucar.tutor.data.remote.ProductosApi
-import java.text.NumberFormat
 import java.util.Locale
+import java.text.NumberFormat
+import cl.esucar.tutor.data.remote.ProductosApi
 import android.Manifest
 import android.app.*
 import android.content.Intent
@@ -55,17 +55,22 @@ internal fun TutorScreenHost.settings() {
                 .setMessage("Tus avances quedarán guardados en esta cuenta local.")
                 .setNegativeButton("Cancelar",null).setPositiveButton("Cerrar sesión") { _,_ -> auth.logout() }.show()
         }
+        val cuenta = perfil.usuario
+        val form = perfil.estado
         card { box ->
             addText(box, "Tu cuenta", 20f, ink, true)
-            val name = input(box,"Nombre para mostrar",vm.name,false,"name",FieldKind.NAME,"Obligatorio · de 2 a 60 caracteres")
-            button(box, "Guardar nombre") {
-                if(!vm.saveName()) focusFirstError()
-            }
-            addText(box, "Perfil actual: ${if (vm.role == Role.STUDENT) "Estudiante" else "Docente"}", 16f, green, true)
-            addText(box, "La sesión pertenece a esta cuenta local. El cambio de perfil docente es una simulación; no acredita permisos institucionales.", 14f, muted)
-            button(box, if (vm.role == Role.STUDENT) "Cambiar a docente (demo)" else "Cambiar a estudiante") {
-                vm.switchRole()
-            }
+            addText(box, "Rol: ${vm.usuario.rol.etiqueta}", 16f, green, true)
+            addText(box, "Los cambios se guardan en el microservicio de usuarios.", 14f, muted)
+            formInput(perfil, perfilFields, box, "Nombre completo", cuenta?.nombre.orEmpty(), PerfilViewModel.NOMBRE, "Obligatorio · de 2 a 60 caracteres")
+            formInput(perfil, perfilFields, box, "Correo de la cuenta", cuenta?.email.orEmpty(), PerfilViewModel.EMAIL, "Correo válido · se usa para iniciar sesión", email = true)
+            busyButton(box, "Guardar perfil", form.busy) { if (!perfil.guardarPerfil()) focusFirstFormError(perfilFields, perfil) }
+        }
+        card { box ->
+            addText(box, "Cambiar contraseña", 20f, ink, true)
+            formInput(perfil, perfilFields, box, "Contraseña actual", "", PerfilViewModel.ACTUAL, "La que usas hoy para ingresar", password = true)
+            formInput(perfil, perfilFields, box, "Nueva contraseña", "", PerfilViewModel.NUEVA, "De 8 a 128 caracteres", password = true)
+            formInput(perfil, perfilFields, box, "Confirmar nueva contraseña", "", PerfilViewModel.CONFIRMACION, "Repite la nueva contraseña", password = true)
+            busyButton(box, "Cambiar contraseña", form.busy, primary = false) { if (!perfil.cambiarPassword()) focusFirstFormError(perfilFields, perfil) }
         }
         card { box ->
             addText(box, "Recordatorios de entrega", 20f, ink, true)
@@ -113,7 +118,7 @@ internal fun TutorScreenHost.settings() {
 
         card { box ->
             addText(box, "Acerca del proyecto", 20f, ink, true)
-            addText(box, "Tutor Virtual · DSY1105\nMVP académico basado en el caso ESUCAR. No es una aplicación oficial de Carabineros de Chile.\n\nSin servidor institucional, sin IA remota y sin envío de entregas. Las fechas iniciales son ejemplos relativos al primer uso; el docente puede editarlas. Al desinstalar se borran los datos locales.", 15f, muted)
+            addText(box, "Tutor Virtual · DSY1105 · v2.0\nProyecto académico basado en el caso ESUCAR. No es una aplicación oficial de Carabineros de Chile.\n\nAlmacenamiento externo: cuentas, roles, bitácora y entregas en los microservicios propios (usuarios-service y avances-service).\nAlmacenamiento local: sesión, checklist, notas, documentos vinculados y copia de la bitácora para uso sin conexión.\nAPIs externas: productos demo y feriados de Chile (date.nager.at).", 15f, muted)
         }
     }
 

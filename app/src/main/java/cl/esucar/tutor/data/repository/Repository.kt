@@ -1,5 +1,6 @@
 package cl.esucar.tutor.data.repository
 
+import cl.esucar.tutor.data.local.SesionStore
 import cl.esucar.tutor.data.local.Catalog
 import cl.esucar.tutor.domain.model.*
 import cl.esucar.tutor.domain.validacion.*
@@ -11,13 +12,11 @@ import org.json.JSONObject
 import java.time.LocalDate
 
 class Repository(private val context: Context,private val fixedDataFile: String?=null) : TutorStore {
-    private val prefs get() = context.getSharedPreferences(fixedDataFile ?: AuthRepository(context).dataFile, Context.MODE_PRIVATE)
-    override var role: Role
-        get() = Role.valueOf(prefs.getString("role", Role.STUDENT.name)!!)
-        set(value) { prefs.edit().putString("role", value.name).apply() }
-    override var name: String
-        get() = prefs.getString("name", "Estudiante")!!
-        set(value) { prefs.edit().putString("name", value).apply() }
+    private val sesion = SesionStore(context)
+    private val prefs get() = context.getSharedPreferences(fixedDataFile ?: sesion.dataFile, Context.MODE_PRIVATE)
+    /** El rol y el nombre vienen del backend (guardados en la sesión), no se editan localmente. */
+    override val role: Role get() = sesion.usuario?.rol ?: Role.STUDENT
+    override val name: String get() = sesion.usuario?.nombre?.takeIf { it.isNotBlank() } ?: "Estudiante"
     override var endpoint: String
         get() = prefs.getString("endpoint", "")!!
         set(value) { prefs.edit().putString("endpoint", value).apply() }

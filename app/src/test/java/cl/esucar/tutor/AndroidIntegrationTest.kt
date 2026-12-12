@@ -34,11 +34,17 @@ import java.time.LocalDate
 class AndroidIntegrationTest {
     private val context get()=RuntimeEnvironment.getApplication()
     @Before fun resetDemoData() {
-        context.getSharedPreferences("auth_v1",Context.MODE_PRIVATE).edit().clear().commit()
         context.getSharedPreferences("tutor_v1",Context.MODE_PRIVATE).edit().clear().commit()
-        cl.esucar.tutor.data.repository.AuthRepository(context).register("Estudiante","fixture@example.org","Test12345!")
+        backend=TestApp.iniciarSesion()
     }
+    private lateinit var backend: FakeUsuariosGateway
     private fun idle() { shadowOf(Looper.getMainLooper()).idle() }
+    private fun esperar(condicion: () -> Boolean) {
+        val limite=System.nanoTime()+10_000_000_000L
+        while(!condicion() && System.nanoTime()<limite) { Thread.sleep(20); idle() }
+        Thread.sleep(50); idle()
+    }
+    private fun error(activity: MainActivity,title: String)=((field(activity,title).parent.parent) as com.google.android.material.textfield.TextInputLayout).error
     private fun descendants(view: View): List<View> = listOf(view) + if(view is ViewGroup) (0 until view.childCount).flatMap { descendants(view.getChildAt(it)) } else emptyList()
     private fun views(activity: MainActivity)=descendants(activity.window.decorView)
     private fun click(activity: MainActivity,text: String) { val button=views(activity).filterIsInstance<Button>().firstOrNull { it.text.toString()==text }
@@ -51,33 +57,34 @@ class AndroidIntegrationTest {
     @Test fun profileErrorsAppearBesideFieldAndValidDataPersists() {
         val controller=Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity=controller.get(); idle(); click(activity,"Ajustes")
-        field(activity,"Nombre para mostrar").setText(""); idle(); click(activity,"Guardar nombre")
-        assertNotNull(((field(activity,"Nombre para mostrar").parent.parent) as com.google.android.material.textfield.TextInputLayout).error)
+        field(activity,"Nombre completo").setText(""); idle(); click(activity,"Guardar perfil")
+        assertNotNull(error(activity,"Nombre completo"))
         assertEquals("Estudiante",Repository(context).name)
-        field(activity,"Nombre para mostrar").setText("Ana Pérez"); idle(); click(activity,"Guardar nombre")
-        assertNull(((field(activity,"Nombre para mostrar").parent.parent) as com.google.android.material.textfield.TextInputLayout).error)
+        field(activity,"Nombre completo").setText("Ana Pérez"); idle(); click(activity,"Guardar perfil")
+        esperar { Repository(context).name=="Ana Pérez" }
+        assertNull(error(activity,"Nombre completo"))
         assertEquals("Ana Pérez",Repository(context).name)
+        assertEquals("Ana Pérez",backend.cuentas.single().nombre)
         controller.pause().stop().destroy()
     }
     @Test fun draftAndPageSurviveActivityRecreation() {
         val controller=Robolectric.buildActivity(MainActivity::class.java).setup()
         idle(); click(controller.get(),"Ajustes")
-        field(controller.get(),"Nombre para mostrar").setText("Borrador sin guardar"); idle()
+        field(controller.get(),"Nombre completo").setText("Borrador sin guardar"); idle()
         controller.recreate(); idle()
-        assertEquals("Borrador sin guardar",field(controller.get(),"Nombre para mostrar").text.toString())
+        assertEquals("Borrador sin guardar",field(controller.get(),"Nombre completo").text.toString())
         assertEquals("Estudiante",Repository(context).name)
         controller.pause().stop().destroy()
     }
-    @Test fun deliveryFlowRequiresChecklistAndTeacherApproval() {
+    @Test fun deliveryFlowRequiresCompleteChecklist() {
         val controller=Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity=controller.get(); idle(); click(activity,"Abrir etapa"); click(activity,"Comenzar esta etapa")
         views(activity).filterIsInstance<CheckBox>().forEach { it.performClick() }; idle()
         click(activity,"Marcar como enviado")
         ShadowAlertDialog.getLatestAlertDialog().getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick(); idle()
+        esperar { Repository(context).progress(Catalog.stages.first()).status==DeliveryStatus.SUBMITTED }
         assertEquals(DeliveryStatus.SUBMITTED,Repository(context).progress(Catalog.stages.first()).status)
-        click(activity,"Ajustes"); click(activity,"Cambiar a docente (demo)")
-        click(activity,"Inicio"); click(activity,"Abrir etapa"); click(activity,"Aprobar hito")
-        assertEquals(DeliveryStatus.APPROVED,Repository(context).progress(Catalog.stages.first()).status)
+        assertEquals(DeliveryStatus.SUBMITTED,TestApp.avances.entregas.single().estado)
         controller.pause().stop().destroy()
     }
     @Test fun bitacoraDesdeEtapa() {
@@ -86,8 +93,22 @@ class AndroidIntegrationTest {
         field(activity,"Nuevo avance").setText("Revisé tres fuentes bibliográficas"); idle()
         click(activity,"Guardar avance")
         val stage=Catalog.stages.first()
+        esperar { views(activity).filterIsInstance<android.widget.TextView>().any { it.text.toString()=="Revisé tres fuentes bibliográficas" } }
+        assertEquals("Revisé tres fuentes bibliográficas",TestApp.avances.avances.single().texto)
         assertEquals("Revisé tres fuentes bibliográficas",cl.esucar.tutor.data.repository.BitacoraRepository(context).listar(stage.id).single().texto)
         assertTrue(views(activity).filterIsInstance<android.widget.TextView>().any { it.text.toString()=="Revisé tres fuentes bibliográficas" })
+        controller.pause().stop().destroy()
+    }
+    @Test fun profesorVeLaPestanaGestionYApruebaUnHito() {
+        TestApp.iniciarSesion("Profesor Guía","profesor@example.org",cl.esucar.tutor.domain.model.Role.TEACHER)
+        kotlinx.coroutines.runBlocking { TestApp.avances.enviarEntrega(Catalog.stages.first().id) }
+        val controller=Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity=controller.get(); idle()
+        click(activity,"Gestión")
+        esperar { views(activity).filterIsInstance<Button>().any { it.text.toString()=="Aprobar hito" } }
+        click(activity,"Aprobar hito")
+        esperar { TestApp.avances.entregas.single().estado==DeliveryStatus.APPROVED }
+        assertEquals(DeliveryStatus.APPROVED,TestApp.avances.entregas.single().estado)
         controller.pause().stop().destroy()
     }
     @Test fun repositoryKeepsProgressAndLastGoodRemoteContent() {

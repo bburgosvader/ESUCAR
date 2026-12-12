@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
-import cl.esucar.tutor.data.repository.AuthRepository
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -24,7 +23,7 @@ import java.time.Duration
 class MaterialVisualTest {
     @Test fun renderLoginAndDashboard() {
         val context=RuntimeEnvironment.getApplication()
-        context.getSharedPreferences("auth_v1",Context.MODE_PRIVATE).edit().clear().commit()
+        TestApp.preparar()
         fun capture(name: String) {
             val controller=Robolectric.buildActivity(MainActivity::class.java).setup().visible()
             val view=controller.get().window.decorView
@@ -39,7 +38,7 @@ class MaterialVisualTest {
             controller.pause().stop().destroy()
         }
         capture("login-material3")
-        AuthRepository(context).register("Estudiante","visual@example.org","PruebaVisual123")
+        TestApp.iniciarSesion("Estudiante","visual@example.org")
         capture("inicio-material3")
     }
 }
