@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import cl.esucar.tutor.data.local.BitacoraDb
+import cl.esucar.tutor.data.local.SesionStore
 import cl.esucar.tutor.data.local.BitacoraDb.Companion.CREADO
 import cl.esucar.tutor.data.local.BitacoraDb.Companion.ETAPA
 import cl.esucar.tutor.data.local.BitacoraDb.Companion.ID
@@ -23,7 +24,7 @@ class BitacoraRepository(
     private val fixedDataFile: String? = null,
     private val reloj: () -> Long = System::currentTimeMillis
 ) : BitacoraStore {
-    private val nombreDb get() = "bitacora_${(fixedDataFile ?: AuthRepository(context).dataFile).takeLast(16)}.db"
+    private val nombreDb get() = "bitacora_${(fixedDataFile ?: SesionStore(context).dataFile).takeLast(16)}.db"
 
     private fun <T> conBase(bloque: (SQLiteDatabase) -> T): T =
         BitacoraDb(context, nombreDb).use { helper -> bloque(helper.writableDatabase) }

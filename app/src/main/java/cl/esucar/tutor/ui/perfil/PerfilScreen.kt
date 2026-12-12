@@ -55,17 +55,22 @@ internal fun TutorScreenHost.settings() {
                 .setMessage("Tus avances quedarán guardados en esta cuenta local.")
                 .setNegativeButton("Cancelar",null).setPositiveButton("Cerrar sesión") { _,_ -> auth.logout() }.show()
         }
+        val cuenta = perfil.usuario
+        val form = perfil.estado
         card { box ->
             addText(box, "Tu cuenta", 20f, ink, true)
-            val name = input(box,"Nombre para mostrar",vm.name,false,"name",FieldKind.NAME,"Obligatorio · de 2 a 60 caracteres")
-            button(box, "Guardar nombre") {
-                if(!vm.saveName()) focusFirstError()
-            }
-            addText(box, "Perfil actual: ${vm.usuario.rol.etiqueta}", 16f, green, true)
-            addText(box, "La sesión pertenece a esta cuenta local. El cambio de perfil docente es una simulación; no acredita permisos institucionales.", 14f, muted)
-            button(box, if (vm.role == Role.STUDENT) "Cambiar a docente (demo)" else "Cambiar a estudiante") {
-                vm.switchRole()
-            }
+            addText(box, "Rol: ${vm.usuario.rol.etiqueta}", 16f, green, true)
+            addText(box, "Los cambios se guardan en el microservicio de usuarios.", 14f, muted)
+            formInput(perfil, perfilFields, box, "Nombre completo", cuenta?.nombre.orEmpty(), PerfilViewModel.NOMBRE, "Obligatorio · de 2 a 60 caracteres")
+            formInput(perfil, perfilFields, box, "Correo de la cuenta", cuenta?.email.orEmpty(), PerfilViewModel.EMAIL, "Correo válido · se usa para iniciar sesión", email = true)
+            busyButton(box, "Guardar perfil", form.busy) { if (!perfil.guardarPerfil()) focusFirstFormError(perfilFields, perfil) }
+        }
+        card { box ->
+            addText(box, "Cambiar contraseña", 20f, ink, true)
+            formInput(perfil, perfilFields, box, "Contraseña actual", "", PerfilViewModel.ACTUAL, "La que usas hoy para ingresar", password = true)
+            formInput(perfil, perfilFields, box, "Nueva contraseña", "", PerfilViewModel.NUEVA, "De 8 a 128 caracteres", password = true)
+            formInput(perfil, perfilFields, box, "Confirmar nueva contraseña", "", PerfilViewModel.CONFIRMACION, "Repite la nueva contraseña", password = true)
+            busyButton(box, "Cambiar contraseña", form.busy, primary = false) { if (!perfil.cambiarPassword()) focusFirstFormError(perfilFields, perfil) }
         }
         card { box ->
             addText(box, "Recordatorios de entrega", 20f, ink, true)

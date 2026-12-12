@@ -63,12 +63,6 @@ class TutorViewModel(private val store: TutorStore, private val bitacora: Bitaco
         return error==null
     }
     fun setQuery(query: String) { edit("search",FieldKind.SEARCH,query); update { it.copy(query=query) } }
-    fun saveName(): Boolean {
-        val value=draft("name",name)
-        if (!edit("name",FieldKind.NAME,value)) return false
-        store.name=value.trim(); message("Nombre guardado"); return true
-    }
-    fun switchRole() { store.role=if(role==Role.STUDENT) Role.TEACHER else Role.STUDENT; refresh() }
     private fun editable(stage: Stage)=usuario.trabajaEtapas && progress(stage).status in listOf(DeliveryStatus.NOT_STARTED,DeliveryStatus.IN_PROGRESS)
     fun check(stage: Stage,index: Int,checked: Boolean) {
         if(!editable(stage) || index !in stage.steps.indices) return

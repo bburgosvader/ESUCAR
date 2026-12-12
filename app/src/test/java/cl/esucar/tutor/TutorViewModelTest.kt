@@ -40,15 +40,15 @@ class TutorViewModelTest {
     private val bitacora=MemoryBitacora()
     private val vm=TutorViewModel(store,bitacora)
     private val stage=Catalog.stages.first()
-    @Test fun invalidProfileNeverPersistsAndPublishesFieldError() {
-        vm.edit("name",FieldKind.NAME,"")
-        assertFalse(vm.saveName())
-        assertEquals("Estudiante",store.name)
-        assertTrue(vm.ui.errors.containsKey("name"))
-        vm.edit("name",FieldKind.NAME,"Ana Pérez")
-        assertTrue(vm.saveName())
-        assertEquals("Ana Pérez",store.name)
-        assertFalse(vm.ui.errors.containsKey("name"))
+    @Test fun permisosDependenDelRolDeLaSesion() {
+        assertTrue(vm.usuario is Estudiante)
+        store.role=Role.COORDINATOR
+        assertTrue(vm.usuario is Coordinador)
+        assertTrue(vm.usuario.revisaHitos)
+        store.role=Role.ADMIN
+        vm.edit("date_${stage.id}",FieldKind.DATE,"2026-12-20")
+        assertFalse(vm.changeDate(stage))
+        assertFalse(vm.transition(stage,DeliveryStatus.IN_PROGRESS))
     }
     @Test fun incompleteChecklistCannotBeSubmitted() {
         assertTrue(vm.transition(stage,DeliveryStatus.IN_PROGRESS))
@@ -67,7 +67,7 @@ class TutorViewModelTest {
     }
     @Test fun correctionRequiresExplanationAndUpdatesProgress() {
         store.save(stage,store.progress(stage).copy(status=DeliveryStatus.SUBMITTED))
-        vm.switchRole()
+        store.role=Role.TEACHER
         assertFalse(vm.transition(stage,DeliveryStatus.IN_PROGRESS))
         assertTrue(vm.ui.errors.containsKey("feedback_${stage.id}"))
         vm.saveFeedback(stage,"Delimita la población y el período de estudio.")
@@ -84,11 +84,11 @@ class TutorViewModelTest {
         assertEquals("Redacté el planteamiento del problema",vm.avances(stage).single().texto)
         assertEquals("",vm.draft("avance_${stage.id}",""))
         val id=vm.avances(stage).single().id
-        vm.switchRole()
+        store.role=Role.TEACHER
         vm.edit("avance_${stage.id}",FieldKind.AVANCE,"Avance escrito por docente")
         assertFalse(vm.agregarAvance(stage))
         assertFalse(vm.eliminarAvance(id))
-        vm.switchRole()
+        store.role=Role.STUDENT
         assertTrue(vm.eliminarAvance(id))
         assertTrue(vm.avances(stage).isEmpty())
     }
@@ -101,16 +101,16 @@ class TutorViewModelTest {
     }
     @Test fun stateCanBeRestoredAfterProcessRecreation() {
         vm.navigate("Guía",stage.id)
-        vm.edit("name",FieldKind.NAME,"Nombre sin guardar")
+        vm.edit("notes_${stage.id}",FieldKind.NOTES,"Nota sin guardar")
         val recreated=TutorViewModel(store,bitacora)
         recreated.restore(vm.ui)
         assertEquals(stage.id,recreated.ui.selected)
-        assertEquals("Nombre sin guardar",recreated.draft("name",""))
+        assertEquals("Nota sin guardar",recreated.draft("notes_${stage.id}",""))
     }
     @Test fun dateAndRubricRequireTeacherAndValidFields() {
         vm.edit("date_${stage.id}",FieldKind.DATE,"2026-12-20")
         assertFalse(vm.changeDate(stage))
-        vm.switchRole()
+        store.role=Role.TEACHER
         assertTrue(vm.changeDate(stage))
         assertEquals(LocalDate.of(2026,12,20),store.progress(stage).date)
         vm.edit("rubric_${stage.id}",FieldKind.RUBRIC,"")
@@ -118,7 +118,7 @@ class TutorViewModelTest {
     }
     @Test fun approvalReflectsInDashboardAndPersistence() {
         store.save(stage,store.progress(stage).copy(status=DeliveryStatus.SUBMITTED))
-        vm.switchRole()
+        store.role=Role.TEACHER
         assertTrue(vm.transition(stage,DeliveryStatus.APPROVED))
         assertEquals(1,vm.approved)
         assertEquals(1,TutorViewModel(store,bitacora).approved)

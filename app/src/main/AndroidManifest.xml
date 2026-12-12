@@ -6,7 +6,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application android:name=".TutorApp" android:label="ESUCAR · Tutor Virtual" android:icon="@drawable/ic_book"
         android:theme="@style/AppTheme" android:allowBackup="false" android:supportsRtl="true"
-        android:usesCleartextTraffic="false">
+        android:networkSecurityConfig="@xml/network_security_config">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

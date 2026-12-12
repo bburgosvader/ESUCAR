@@ -100,3 +100,36 @@ internal fun TutorScreenHost.toast(value: String) = Toast.makeText(this, value, 
 internal fun TutorScreenHost.focusFirstError() {
         fields.entries.firstOrNull { vm.ui.errors.containsKey(it.key) }?.value?.editor?.requestFocus()
     }
+
+/**
+ * Campo validado conectado a un [cl.esucar.tutor.ui.comun.FormularioViewModel]
+ * (perfil, gestión). [registro] guarda la referencia para mostrar errores cuando cambia el estado.
+ */
+internal fun TutorScreenHost.formInput(form: cl.esucar.tutor.ui.comun.FormularioViewModel, registro: MutableMap<String, ValidatedField>,
+        parent: LinearLayout, title: String, initial: String, key: String, hint: String,
+        password: Boolean = false, email: Boolean = false, multiline: Boolean = false): EditText {
+        val field = ValidatedField(this, title, form.draft(key, initial), multiline, hint)
+        field.editor.isSaveEnabled = false
+        when {
+            password -> {
+                field.editor.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+                field.editor.transformationMethod = android.text.method.PasswordTransformationMethod.getInstance()
+            }
+            email -> field.editor.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        }
+        registro[key] = field
+        parent.addView(field, LinearLayout.LayoutParams(-1, -2))
+        watch(field.editor) { form.edit(key, it) }
+        field.showResult(form.estado.errors[key], key in form.estado.touched)
+        return field.editor
+    }
+
+/** Botón que se deshabilita mientras hay una llamada al servidor en curso. */
+internal fun TutorScreenHost.busyButton(parent: LinearLayout, title: String, busy: Boolean, primary: Boolean = true, action: () -> Unit) {
+        button(parent, if (busy) "Procesando…" else title, primary, action)
+        (parent.getChildAt(parent.childCount - 1) as Button).isEnabled = !busy
+    }
+
+internal fun TutorScreenHost.focusFirstFormError(registro: Map<String, ValidatedField>, form: cl.esucar.tutor.ui.comun.FormularioViewModel) {
+        registro.entries.firstOrNull { form.estado.errors.containsKey(it.key) }?.value?.editor?.requestFocus()
+    }

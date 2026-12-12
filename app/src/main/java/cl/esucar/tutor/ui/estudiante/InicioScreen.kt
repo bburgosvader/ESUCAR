@@ -43,7 +43,7 @@ import cl.esucar.tutor.ui.theme.TutorTheme
 import cl.esucar.tutor.R
 
 internal fun TutorScreenHost.home() {
-        addText(content, "Hola, ${vm.name}", 28f, ink, true)
+        addText(content, vm.usuario.saludo(), 28f, ink, true)
         addText(content, "Cada avance cuenta. Continúa con tu próximo hito.", 16f, muted)
         val approved = vm.approved
         card(tint = green) { box ->
