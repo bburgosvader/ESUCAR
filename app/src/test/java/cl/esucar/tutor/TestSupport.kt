@@ -3,6 +3,8 @@ package cl.esucar.tutor
 import cl.esucar.tutor.domain.model.*
 import cl.esucar.tutor.domain.repository.AvancesGateway
 import cl.esucar.tutor.domain.repository.BitacoraStore
+import cl.esucar.tutor.domain.repository.FeriadosGateway
+import java.time.LocalDate
 import cl.esucar.tutor.domain.repository.Recuperacion
 import cl.esucar.tutor.domain.repository.SesionRemota
 import cl.esucar.tutor.domain.repository.UsuariosGateway
@@ -126,6 +128,17 @@ class FakeAvancesGateway(var autor: String = "Estudiante") : AvancesGateway {
     }
 }
 
+/** API externa de feriados simulada. */
+class FakeFeriadosGateway(var sinConexion: Boolean = false) : FeriadosGateway {
+    var consultas = 0
+    override suspend fun feriados(anio: Int): List<Feriado> {
+        consultas++
+        if (sinConexion) throw IOException("sin conexión")
+        return listOf(Feriado(LocalDate.of(anio, 1, 1), "Año Nuevo"), Feriado(LocalDate.of(anio, 9, 18), "Independencia Nacional"),
+            Feriado(LocalDate.of(anio, 12, 25), "Navidad"))
+    }
+}
+
 /** Caché local en memoria (reemplaza SQLite en pruebas JVM). */
 class MemoryBitacora : BitacoraStore {
     val guardados = mutableListOf<Avance>()
@@ -152,6 +165,7 @@ object TestApp {
     fun preparar(): FakeUsuariosGateway {
         app.container.sesion.cerrar()
         avances = FakeAvancesGateway().also { app.container.avancesGateway = it }
+        app.container.feriadosGateway = FakeFeriadosGateway()
         return FakeUsuariosGateway().also { app.container.usuariosGateway = it }
     }
 

@@ -8,6 +8,7 @@ import cl.esucar.tutor.domain.validacion.*
 import cl.esucar.tutor.domain.repository.*
 import cl.esucar.tutor.data.remote.ApiErrors
 import cl.esucar.tutor.data.repository.AvancesRepository
+import cl.esucar.tutor.data.repository.FeriadosRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,11 +30,15 @@ data class TutorUiState(
     val cargandoAvances: Set<String> = emptySet(), val sinConexion: Boolean = false,
     val editandoAvance: Long? = null, val guardandoAvance: Boolean = false,
     val entregasSincronizadas: Boolean = false, val enviando: String? = null,
+    // API externa de feriados
+    val feriados: List<Feriado> = emptyList(), val proximosFeriados: List<Feriado> = emptyList(),
+    val feriadosSolicitados: Boolean = false, val feriadosError: String = "",
 )
 
 class TutorViewModel(
     private val store: TutorStore,
     private val avancesRepo: AvancesRepository,
+    private val feriadosRepo: FeriadosRepository,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(TutorUiState())
@@ -152,6 +157,29 @@ class TutorViewModel(
         escribirAvance(stage, "Avance eliminado", { avancesRepo.eliminar(id) })
         return true
     }
+
+    // ---------- API externa: feriados de Chile ----------
+    /** Consulta una vez por sesión los feriados del año actual y del siguiente. */
+    fun cargarFeriados(hoy: LocalDate = LocalDate.now()) {
+        if (ui.feriadosSolicitados) return
+        update { it.copy(feriadosSolicitados = true) }
+        viewModelScope.launch {
+            val r = withContext(io) {
+                runCatching { (feriadosRepo.delAnio(hoy.year) + feriadosRepo.delAnio(hoy.year + 1)) to feriadosRepo.proximos(hoy) }
+            }
+            update { s ->
+                r.fold(
+                    { (todos, proximos) -> s.copy(feriados = todos, proximosFeriados = proximos, feriadosError = "") },
+                    { e -> s.copy(feriadosError = ApiErrors.mensaje(e)) },
+                ).copy(revision = s.revision + 1)
+            }
+        }
+    }
+
+    fun reintentarFeriados() { update { it.copy(feriadosSolicitados = false) }; cargarFeriados() }
+
+    /** Feriado que coincide con la fecha de entrega de la etapa, si lo hay. */
+    fun feriadoEnEntrega(stage: Stage): Feriado? = progress(stage).date.let { fecha -> ui.feriados.firstOrNull { it.fecha == fecha } }
 
     // ---------- Entregas (estado del hito en el servidor) ----------
     /**

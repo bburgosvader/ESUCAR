@@ -10,6 +10,7 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import cl.esucar.tutor.data.repository.AvancesRepository
+import cl.esucar.tutor.data.repository.FeriadosRepository
 import java.time.LocalDate
 
 class MemoryStore : TutorStore {
@@ -35,7 +36,9 @@ class TutorViewModelTest {
     private val servidor=FakeAvancesGateway("Ana")
     private val cache=MemoryBitacora()
     private val repo=AvancesRepository({ servidor },cache)
-    private val vm by lazy { TutorViewModel(store,repo,main.dispatcher) }
+    private val feriados=FakeFeriadosGateway()
+    private val feriadosRepo=FeriadosRepository { feriados }
+    private val vm by lazy { TutorViewModel(store,repo,feriadosRepo,main.dispatcher) }
     private val stage=Catalog.stages.first()
     @Test fun permisosDependenDelRolDeLaSesion() {
         assertTrue(vm.usuario is Estudiante)
@@ -141,7 +144,7 @@ class TutorViewModelTest {
     @Test fun stateCanBeRestoredAfterProcessRecreation() {
         vm.navigate("Guía",stage.id)
         vm.edit("notes_${stage.id}",FieldKind.NOTES,"Nota sin guardar")
-        val recreated=TutorViewModel(store,repo,main.dispatcher)
+        val recreated=TutorViewModel(store,repo,feriadosRepo,main.dispatcher)
         recreated.restore(vm.ui)
         assertEquals(stage.id,recreated.ui.selected)
         assertEquals("Nota sin guardar",recreated.draft("notes_${stage.id}",""))
@@ -160,7 +163,26 @@ class TutorViewModelTest {
         store.role=Role.TEACHER
         assertTrue(vm.transition(stage,DeliveryStatus.APPROVED))
         assertEquals(1,vm.approved)
-        assertEquals(1,TutorViewModel(store,repo,main.dispatcher).approved)
+        assertEquals(1,TutorViewModel(store,repo,feriadosRepo,main.dispatcher).approved)
+    }
+    @Test fun feriadosSeCarganUnaVezYAvisanSiLaEntregaCaeEnFeriado() {
+        vm.cargarFeriados(LocalDate.of(2026,12,10))
+        assertEquals(listOf("Navidad","Año Nuevo","Independencia Nacional"),vm.ui.proximosFeriados.map { it.nombre })
+        assertNull(vm.feriadoEnEntrega(stage))
+        store.save(stage,store.progress(stage).copy(date=LocalDate.of(2026,12,25)))
+        assertEquals("Navidad",vm.feriadoEnEntrega(stage)?.nombre)
+        val consultas=feriados.consultas
+        vm.cargarFeriados(LocalDate.of(2026,12,10))
+        assertEquals(consultas,feriados.consultas)
+    }
+    @Test fun errorDeLaApiExternaSeMuestraYSePuedeReintentar() {
+        feriados.sinConexion=true
+        vm.cargarFeriados()
+        assertTrue(vm.ui.feriadosError.isNotBlank())
+        feriados.sinConexion=false
+        vm.reintentarFeriados()
+        assertEquals("",vm.ui.feriadosError)
+        assertTrue(vm.ui.proximosFeriados.isNotEmpty())
     }
     @Test fun deniedNotificationPermissionDisablesPreference() {
         vm.setReminders(true)

@@ -50,6 +50,10 @@ internal fun TutorScreenHost.detail(stage: Stage) {
         addText(content, "TRABAJO DE TÍTULO ${stage.course}", 12f, green, true)
         addText(content, stage.title, 28f, ink, true)
         addText(content, "${p.status.label} · ${p.date.format(dateFormat)}", 16f, green, true)
+        vm.cargarFeriados()
+        vm.feriadoEnEntrega(stage)?.let { f ->
+            card(tint = Color.rgb(255, 236, 220)) { addText(it, "Atención: la fecha de entrega coincide con un feriado (${f.nombre}). Coordina con tu profesor guía.", 15f) }
+        }
         button(content,"Agregar fecha a mi calendario") {
             try { startActivity(DeviceIntents.calendar(stage,p.date)) }
             catch (_: android.content.ActivityNotFoundException) { vm.message("Instala o habilita una aplicación de calendario para agregar esta fecha.") }

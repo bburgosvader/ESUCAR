@@ -42,6 +42,8 @@ class ApiClient(
     val usuarios: UsuariosApi by lazy { retrofit(usuariosUrl, clientePropio).create(UsuariosApi::class.java) }
     /** avances-service (con token). */
     val avances: AvancesApi by lazy { retrofit(avancesUrl, clientePropio).create(AvancesApi::class.java) }
+    /** API externa pública (sin token): feriados de Chile. */
+    val feriados: FeriadosApi by lazy { retrofit(externaUrl, clienteExterno).create(FeriadosApi::class.java) }
 
     companion object {
         const val FERIADOS_URL = "https://date.nager.at/"

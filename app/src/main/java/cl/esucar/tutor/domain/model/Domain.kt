@@ -43,3 +43,6 @@ data class ResumenEstudiante(val nombre: String, val total: Int, val revisados: 
 /** Resumen para coordinación y administración (GET /api/avances/resumen). */
 data class ResumenAvances(val total: Int, val sinRevisar: Int, val porEtapa: Map<String, Int>,
     val porEstudiante: List<ResumenEstudiante>, val entregas: Map<DeliveryStatus, Int>)
+
+/** Feriado nacional obtenido de la API externa Nager.Date. */
+data class Feriado(val fecha: LocalDate, val nombre: String)

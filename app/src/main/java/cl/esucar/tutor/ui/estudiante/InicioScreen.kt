@@ -68,6 +68,7 @@ internal fun TutorScreenHost.home() {
         else stageCard(next)
         val late = vm.overdue
         if (late > 0) card(tint = Color.rgb(255, 236, 220)) { addText(it, "$late hito(s) con fecha vencida. Revisa tu planificación con el docente.", 16f) }
+        feriadosCard()
         button(content, "Explorar guía metodológica", true) { navigate("Guía") }
         button(content, "Resolver una duda") { navigate("Consultas") }
         addText(content, "PROYECTO ACADÉMICO · DSY1105", 12f, muted, true)
@@ -83,5 +84,25 @@ internal fun TutorScreenHost.stageCard(stage: Stage) {
             addText(box, "Entrega: ${p.date.format(dateFormat)}${if (Rules.overdue(p, LocalDate.now())) " · Vencido" else ""}", 14f, ink, true)
             addText(box, "Lista de avance: ${p.checked.size}/${stage.steps.size}", 14f, muted)
             button(box, "Abrir etapa") { vm.navigate("Guía",stage.id) }
+        }
+    }
+
+/** Datos de la API externa (Nager.Date) integrados al flujo: ayudan a planificar entregas. */
+internal fun TutorScreenHost.feriadosCard() {
+        vm.cargarFeriados()
+        card { box ->
+            addText(box, "Próximos feriados en Chile", 19f, ink, true)
+            addText(box, "Considéralos al planificar tus entregas. Fuente: API pública date.nager.at", 13f, muted)
+            val proximos = vm.ui.proximosFeriados
+            when {
+                vm.ui.feriadosError.isNotBlank() -> {
+                    addText(box, vm.ui.feriadosError, 14f, Color.rgb(160, 32, 32))
+                    button(box, "Reintentar") { vm.reintentarFeriados() }
+                }
+                proximos.isEmpty() -> box.addView(com.google.android.material.progressindicator.LinearProgressIndicator(this).apply {
+                    isIndeterminate = true; contentDescription = "Cargando feriados"
+                })
+                else -> proximos.forEach { f -> addText(box, "${f.fecha.format(dateFormat)} · ${f.nombre}", 15f) }
+            }
         }
     }

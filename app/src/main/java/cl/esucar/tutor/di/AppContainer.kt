@@ -7,6 +7,9 @@ import cl.esucar.tutor.BuildConfig
 import cl.esucar.tutor.data.local.SesionStore
 import cl.esucar.tutor.data.remote.ApiClient
 import cl.esucar.tutor.data.remote.RemoteAvancesGateway
+import cl.esucar.tutor.data.remote.RemoteFeriadosGateway
+import cl.esucar.tutor.data.repository.FeriadosRepository
+import cl.esucar.tutor.domain.repository.FeriadosGateway
 import cl.esucar.tutor.data.remote.RemoteUsuariosGateway
 import cl.esucar.tutor.data.repository.AvancesRepository
 import cl.esucar.tutor.data.repository.AuthRepository
@@ -42,18 +45,25 @@ class AppContainer(context: Context) {
         get() = avancesReemplazo ?: avancesRemoto
         set(value) { avancesReemplazo = value }
 
+    private val feriadosRemoto: FeriadosGateway by lazy { RemoteFeriadosGateway(api.feriados) }
+    private var feriadosReemplazo: FeriadosGateway? = null
+    var feriadosGateway: FeriadosGateway
+        get() = feriadosReemplazo ?: feriadosRemoto
+        set(value) { feriadosReemplazo = value }
+
     val authRepository by lazy { AuthRepository(sesion) { usuariosGateway } }
     val tutorStore: TutorStore by lazy { Repository(app) }
     /** Caché local SQLite de la bitácora. */
     val bitacora: BitacoraStore by lazy { BitacoraRepository(app) }
     val avancesRepository by lazy { AvancesRepository({ avancesGateway }, bitacora) }
+    val feriadosRepository by lazy { FeriadosRepository { feriadosGateway } }
 
     val viewModelFactory = object : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T = when {
             modelClass.isAssignableFrom(LoginViewModel::class.java) -> LoginViewModel(authRepository)
             modelClass.isAssignableFrom(PerfilViewModel::class.java) -> PerfilViewModel(authRepository)
-            modelClass.isAssignableFrom(TutorViewModel::class.java) -> TutorViewModel(tutorStore, avancesRepository)
+            modelClass.isAssignableFrom(TutorViewModel::class.java) -> TutorViewModel(tutorStore, avancesRepository, feriadosRepository)
             modelClass.isAssignableFrom(GestionViewModel::class.java) ->
                 GestionViewModel({ sesion.usuario }, { usuariosGateway }, { avancesGateway })
             else -> throw IllegalArgumentException("ViewModel desconocido: ${modelClass.name}")
