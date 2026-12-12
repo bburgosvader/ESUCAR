@@ -42,10 +42,11 @@ object FormValidator {
     }
 
     fun transition(role: Role, progress: Progress, target: DeliveryStatus, stage: Stage, feedback: String): String? {
-        if (role == Role.TEACHER && target == DeliveryStatus.IN_PROGRESS && feedback.trim().length < 10)
+        val usuario = Usuario.crear(role)
+        if (usuario.revisaHitos && target == DeliveryStatus.IN_PROGRESS && feedback.trim().length < 10)
             return "Describe las correcciones con al menos 10 caracteres."
         if (!Rules.canChange(role, progress.status, target, progress.checked.containsAll(stage.steps.indices.toList()))) {
-            return if (role == Role.STUDENT && progress.status == DeliveryStatus.IN_PROGRESS && target == DeliveryStatus.SUBMITTED)
+            return if (usuario.trabajaEtapas && progress.status == DeliveryStatus.IN_PROGRESS && target == DeliveryStatus.SUBMITTED)
                 "Completa todos los puntos de la lista antes de registrar la entrega."
             else "Este cambio de estado no está permitido para el perfil y estado actuales."
         }

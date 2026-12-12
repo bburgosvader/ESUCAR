@@ -44,7 +44,7 @@ import cl.esucar.tutor.R
 
 internal fun TutorScreenHost.detail(stage: Stage) {
         val p = vm.progress(stage)
-        val student = vm.role == Role.STUDENT
+        val student = vm.usuario.trabajaEtapas
         val editable = student && p.status in listOf(DeliveryStatus.NOT_STARTED, DeliveryStatus.IN_PROGRESS)
         button(content, "‹ Volver a las etapas") { vm.navigate("Guía") }
         addText(content, "TRABAJO DE TÍTULO ${stage.course}", 12f, green, true)
@@ -127,7 +127,9 @@ internal fun TutorScreenHost.detail(stage: Stage) {
                 DeliveryStatus.SUBMITTED -> addText(content, "Pendiente de revisión docente en este dispositivo.", 16f, green)
                 DeliveryStatus.APPROVED -> addText(content, "Etapa aprobada. Continúa con el siguiente hito.", 16f, green)
             }
-        } else {
+        } else if (vm.usuario.revisaHitos) {
             teacherPanel(stage,p)
+        } else {
+            addText(content, "Vista de solo lectura para ${vm.usuario.rol.etiqueta.lowercase()}.", 14f, muted)
         }
     }

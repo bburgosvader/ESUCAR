@@ -31,6 +31,8 @@ class TutorViewModel(private val store: TutorStore, private val bitacora: Bitaco
     private fun refresh() = update { it.copy(revision = it.revision + 1) }
     fun message(text: String) = update { it.copy(message = text, messageId = it.messageId + 1) }
     val role get() = store.role
+    /** Usuario actual como objeto polimórfico: la UI consulta permisos, no compara roles. */
+    val usuario: Usuario get() = Usuario.crear(role, nombre = name)
     val name get() = store.name
     val endpoint get() = store.endpoint
     val reminders get() = store.reminders
@@ -67,7 +69,7 @@ class TutorViewModel(private val store: TutorStore, private val bitacora: Bitaco
         store.name=value.trim(); message("Nombre guardado"); return true
     }
     fun switchRole() { store.role=if(role==Role.STUDENT) Role.TEACHER else Role.STUDENT; refresh() }
-    private fun editable(stage: Stage)=role==Role.STUDENT && progress(stage).status in listOf(DeliveryStatus.NOT_STARTED,DeliveryStatus.IN_PROGRESS)
+    private fun editable(stage: Stage)=usuario.trabajaEtapas && progress(stage).status in listOf(DeliveryStatus.NOT_STARTED,DeliveryStatus.IN_PROGRESS)
     fun check(stage: Stage,index: Int,checked: Boolean) {
         if(!editable(stage) || index !in stage.steps.indices) return
         val current=progress(stage)
@@ -80,7 +82,7 @@ class TutorViewModel(private val store: TutorStore, private val bitacora: Bitaco
     /** Bitácora SQLite: consultas pequeñas y locales, se leen al dibujar la etapa. */
     fun avances(stage: Stage) = bitacora.listar(stage.id)
     fun agregarAvance(stage: Stage): Boolean {
-        if(role!=Role.STUDENT) return false
+        if(!usuario.registraAvances) return false
         val key="avance_${stage.id}"
         val texto=draft(key,"")
         if(!edit(key,FieldKind.AVANCE,texto)) return false
@@ -89,14 +91,14 @@ class TutorViewModel(private val store: TutorStore, private val bitacora: Bitaco
         message("Avance guardado en la bitácora"); refresh(); return true
     }
     fun eliminarAvance(id: Long): Boolean {
-        if(role!=Role.STUDENT || !bitacora.eliminar(id)) return false
+        if(!usuario.registraAvances || !bitacora.eliminar(id)) return false
         message("Avance eliminado"); refresh(); return true
     }
     fun saveFeedback(stage: Stage,text: String) {
-        if(role==Role.TEACHER && edit("feedback_${stage.id}",FieldKind.FEEDBACK,text)) store.save(stage,progress(stage).copy(feedback=text))
+        if(usuario.revisaHitos && edit("feedback_${stage.id}",FieldKind.FEEDBACK,text)) store.save(stage,progress(stage).copy(feedback=text))
     }
     fun saveGuidelines(stage: Stage): Boolean {
-        if(role!=Role.TEACHER) return false
+        if(!usuario.editaPauta) return false
         val format=draft("format_${stage.id}",format(stage)); val rubric=draft("rubric_${stage.id}",rubric(stage))
         val a=edit("format_${stage.id}",FieldKind.FORMAT,format)
         val b=edit("rubric_${stage.id}",FieldKind.RUBRIC,rubric)
@@ -104,7 +106,7 @@ class TutorViewModel(private val store: TutorStore, private val bitacora: Bitaco
         store.setGuidelines(stage,format.trim(),rubric.trim()); message("Pauta guardada"); refresh(); return true
     }
     fun changeDate(stage: Stage): Boolean {
-        if(role!=Role.TEACHER) return false
+        if(!usuario.editaPauta) return false
         val value=draft("date_${stage.id}",progress(stage).date.toString())
         if(!edit("date_${stage.id}",FieldKind.DATE,value)) return false
         store.save(stage,progress(stage).copy(date=LocalDate.parse(value.trim())))
@@ -113,12 +115,12 @@ class TutorViewModel(private val store: TutorStore, private val bitacora: Bitaco
     fun transition(stage: Stage,target: DeliveryStatus): Boolean {
         val notes=draft("notes_${stage.id}",progress(stage).notes)
         val feedback=draft("feedback_${stage.id}",progress(stage).feedback)
-        val valid=if(role==Role.STUDENT) edit("notes_${stage.id}",FieldKind.NOTES,notes)
+        val valid=if(usuario.trabajaEtapas) edit("notes_${stage.id}",FieldKind.NOTES,notes)
             else edit("feedback_${stage.id}",FieldKind.FEEDBACK,feedback)
         if(!valid) return false
         val error=FormValidator.transition(role,progress(stage),target,stage,feedback)
         if(error!=null) {
-            val key=if(role==Role.TEACHER && target==DeliveryStatus.IN_PROGRESS) "feedback_${stage.id}" else "delivery"
+            val key=if(usuario.revisaHitos && target==DeliveryStatus.IN_PROGRESS) "feedback_${stage.id}" else "delivery"
             update { it.copy(errors=it.errors+(key to error), touched=it.touched+key) }
             message(error); return false
         }

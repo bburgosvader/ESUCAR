@@ -61,7 +61,7 @@ internal fun TutorScreenHost.render() {
         val header = column().apply { setPadding(dp(24), dp(16), dp(24), dp(8)) }
         institutionBrand(header)
         addText(header, "ESUCAR  /  TUTOR VIRTUAL", 13f, green, true)
-        addText(header, if (vm.role == Role.STUDENT) "Tu trabajo de título, paso a paso." else "Panel docente · demostración", 15f, muted)
+        addText(header, vm.usuario.panel, 15f, muted)
         root.addView(header)
         val scroll = ScrollView(this).apply { isFillViewport = true }
         val frame = android.widget.FrameLayout(this)

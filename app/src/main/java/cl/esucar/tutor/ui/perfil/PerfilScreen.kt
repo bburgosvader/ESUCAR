@@ -61,7 +61,7 @@ internal fun TutorScreenHost.settings() {
             button(box, "Guardar nombre") {
                 if(!vm.saveName()) focusFirstError()
             }
-            addText(box, "Perfil actual: ${if (vm.role == Role.STUDENT) "Estudiante" else "Docente"}", 16f, green, true)
+            addText(box, "Perfil actual: ${vm.usuario.rol.etiqueta}", 16f, green, true)
             addText(box, "La sesión pertenece a esta cuenta local. El cambio de perfil docente es una simulación; no acredita permisos institucionales.", 14f, muted)
             button(box, if (vm.role == Role.STUDENT) "Cambiar a docente (demo)" else "Cambiar a estudiante") {
                 vm.switchRole()
