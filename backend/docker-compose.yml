@@ -1,0 +1,18 @@
+# Alternativa a "npm start": levanta los dos microservicios con Docker.
+#   docker compose up --build
+services:
+  usuarios-service:
+    build: ./usuarios-service
+    ports: ["3001:3001"]
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-esucar-dev-secret}
+    volumes: ["usuarios-data:/app/data"]
+  avances-service:
+    build: ./avances-service
+    ports: ["3002:3002"]
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-esucar-dev-secret}
+    volumes: ["avances-data:/app/data"]
+volumes:
+  usuarios-data:
+  avances-data:
