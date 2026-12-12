@@ -22,7 +22,7 @@ internal fun TutorScreenHost.gestionScreen() {
     val busy = gestion.estado.busy
     addText(content, "Gestión", 28f, ink, true)
     addText(content, usuario.panel, 16f, muted)
-    if (!datos.cargado && !busy) gestion.cargar()
+    gestion.cargarSiHaceFalta()
     busyButton(content, "Actualizar datos del servidor", busy, primary = false) { gestion.cargar() }
     if (busy && !datos.cargado) {
         content.addView(com.google.android.material.progressindicator.CircularProgressIndicator(this).apply {

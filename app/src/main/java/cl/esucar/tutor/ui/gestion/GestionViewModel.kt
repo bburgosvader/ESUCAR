@@ -37,9 +37,15 @@ class GestionViewModel(
         else -> null
     }
 
+    private var solicitado = false
+
+    /** Carga automática al abrir la pestaña: una sola vez, aunque falle (para no repetir peticiones). */
+    fun cargarSiHaceFalta() { if (!solicitado) cargar() }
+
     fun cargar() {
         val u = usuarioActual() ?: return
         if (!u.tienePanelGestion) return
+        solicitado = true
         ejecutar({
             GestionDatos(
                 cargado = true,
@@ -107,6 +113,7 @@ class GestionViewModel(
     /** Al cambiar de sesión se descartan los datos del usuario anterior. */
     override fun reiniciar() {
         datos = GestionDatos()
+        solicitado = false
         super.reiniciar()
     }
 
