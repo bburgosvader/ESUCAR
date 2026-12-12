@@ -6,14 +6,18 @@ import androidx.lifecycle.ViewModelProvider
 import cl.esucar.tutor.BuildConfig
 import cl.esucar.tutor.data.local.SesionStore
 import cl.esucar.tutor.data.remote.ApiClient
+import cl.esucar.tutor.data.remote.RemoteAvancesGateway
 import cl.esucar.tutor.data.remote.RemoteUsuariosGateway
+import cl.esucar.tutor.data.repository.AvancesRepository
 import cl.esucar.tutor.data.repository.AuthRepository
 import cl.esucar.tutor.data.repository.BitacoraRepository
 import cl.esucar.tutor.data.repository.Repository
+import cl.esucar.tutor.domain.repository.AvancesGateway
 import cl.esucar.tutor.domain.repository.BitacoraStore
 import cl.esucar.tutor.domain.repository.TutorStore
 import cl.esucar.tutor.domain.repository.UsuariosGateway
 import cl.esucar.tutor.ui.auth.LoginViewModel
+import cl.esucar.tutor.ui.gestion.GestionViewModel
 import cl.esucar.tutor.ui.navegacion.TutorViewModel
 import cl.esucar.tutor.ui.perfil.PerfilViewModel
 
@@ -32,16 +36,26 @@ class AppContainer(context: Context) {
         get() = usuariosReemplazo ?: usuariosRemoto
         set(value) { usuariosReemplazo = value }
 
+    private val avancesRemoto: AvancesGateway by lazy { RemoteAvancesGateway(api.avances) }
+    private var avancesReemplazo: AvancesGateway? = null
+    var avancesGateway: AvancesGateway
+        get() = avancesReemplazo ?: avancesRemoto
+        set(value) { avancesReemplazo = value }
+
     val authRepository by lazy { AuthRepository(sesion) { usuariosGateway } }
     val tutorStore: TutorStore by lazy { Repository(app) }
+    /** Caché local SQLite de la bitácora. */
     val bitacora: BitacoraStore by lazy { BitacoraRepository(app) }
+    val avancesRepository by lazy { AvancesRepository({ avancesGateway }, bitacora) }
 
     val viewModelFactory = object : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T = when {
             modelClass.isAssignableFrom(LoginViewModel::class.java) -> LoginViewModel(authRepository)
             modelClass.isAssignableFrom(PerfilViewModel::class.java) -> PerfilViewModel(authRepository)
-            modelClass.isAssignableFrom(TutorViewModel::class.java) -> TutorViewModel(tutorStore, bitacora)
+            modelClass.isAssignableFrom(TutorViewModel::class.java) -> TutorViewModel(tutorStore, avancesRepository)
+            modelClass.isAssignableFrom(GestionViewModel::class.java) ->
+                GestionViewModel({ sesion.usuario }, { usuariosGateway }, { avancesGateway })
             else -> throw IllegalArgumentException("ViewModel desconocido: ${modelClass.name}")
         } as T
     }

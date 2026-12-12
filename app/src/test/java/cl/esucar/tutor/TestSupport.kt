@@ -1,11 +1,20 @@
 package cl.esucar.tutor
 
-import cl.esucar.tutor.domain.model.Role
-import cl.esucar.tutor.domain.model.Usuario
+import cl.esucar.tutor.domain.model.*
+import cl.esucar.tutor.domain.repository.AvancesGateway
+import cl.esucar.tutor.domain.repository.BitacoraStore
 import cl.esucar.tutor.domain.repository.Recuperacion
 import cl.esucar.tutor.domain.repository.SesionRemota
 import cl.esucar.tutor.domain.repository.UsuariosGateway
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
 import org.robolectric.RuntimeEnvironment
 import java.io.IOException
 
@@ -73,12 +82,76 @@ class FakeUsuariosGateway : UsuariosGateway {
     override suspend fun eliminar(id: Long) { red(); require(cuentas.removeIf { it.id == id }) { "Usuario no encontrado." } }
 }
 
+/** Versión en memoria de avances-service (bitácora + entregas). */
+class FakeAvancesGateway(var autor: String = "Estudiante") : AvancesGateway {
+    val avances = mutableListOf<Avance>()
+    val entregas = mutableListOf<Entrega>()
+    var sinConexion = false
+    private var siguiente = 1L
+    private var reloj = 1_000L
+    private fun red() { if (sinConexion) throw IOException("sin conexión") }
+
+    override suspend fun listar(etapa: String?, pendientes: Boolean): List<Avance> {
+        red()
+        return avances.filter { (etapa == null || it.etapa == etapa) && (!pendientes || !it.revisado) }.sortedByDescending { it.creado }
+    }
+    override suspend fun crear(etapa: String, texto: String): Avance {
+        red(); return Avance(siguiente++, etapa, texto, reloj++, autor).also { avances += it }
+    }
+    private fun reemplazar(id: Long, cambio: (Avance) -> Avance): Avance {
+        val i = avances.indexOfFirst { it.id == id }
+        require(i >= 0) { "Avance no encontrado." }
+        return cambio(avances[i]).also { avances[i] = it }
+    }
+    override suspend fun editar(id: Long, texto: String): Avance { red(); return reemplazar(id) { it.copy(texto = texto) } }
+    override suspend fun comentar(id: Long, comentario: String): Avance { red(); return reemplazar(id) { it.copy(comentario = comentario, revisor = "Profe") } }
+    override suspend fun eliminar(id: Long) { red(); require(avances.removeIf { it.id == id }) { "Avance no encontrado." } }
+    override suspend fun entregas(estado: DeliveryStatus?): List<Entrega> { red(); return entregas.filter { estado == null || it.estado == estado } }
+    override suspend fun enviarEntrega(etapa: String): Entrega {
+        red()
+        entregas.removeIf { it.etapa == etapa }
+        return Entrega(siguiente++, etapa, autor, DeliveryStatus.SUBMITTED).also { entregas += it }
+    }
+    override suspend fun revisarEntrega(id: Long, estado: DeliveryStatus, retroalimentacion: String): Entrega {
+        red()
+        val i = entregas.indexOfFirst { it.id == id }
+        require(i >= 0 && entregas[i].estado == DeliveryStatus.SUBMITTED) { "Solo se pueden revisar hitos en estado ENVIADO." }
+        return entregas[i].copy(estado = estado, retroalimentacion = retroalimentacion, revisor = "Profe").also { entregas[i] = it }
+    }
+    override suspend fun resumen(): ResumenAvances {
+        red()
+        return ResumenAvances(avances.size, avances.count { !it.revisado }, avances.groupingBy { it.etapa }.eachCount(),
+            avances.groupBy { it.autorNombre }.map { (n, l) -> ResumenEstudiante(n, l.size, l.count { it.revisado }) },
+            entregas.groupingBy { it.estado }.eachCount())
+    }
+}
+
+/** Caché local en memoria (reemplaza SQLite en pruebas JVM). */
+class MemoryBitacora : BitacoraStore {
+    val guardados = mutableListOf<Avance>()
+    override fun listar(etapa: String) = guardados.filter { it.etapa == etapa }.sortedByDescending { it.creado }
+    override fun reemplazar(etapa: String, avances: List<Avance>) { guardados.removeIf { it.etapa == etapa }; guardados += avances }
+    override fun guardar(avance: Avance) { guardados.removeIf { it.id == avance.id }; guardados += avance }
+    override fun eliminar(id: Long) = guardados.removeIf { it.id == id }
+}
+
+/** Reemplaza Dispatchers.Main por un despachador de pruebas que ejecuta las corrutinas de inmediato. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class MainDispatcherRule(val dispatcher: TestDispatcher = UnconfinedTestDispatcher()) : TestWatcher() {
+    override fun starting(description: Description) = Dispatchers.setMain(dispatcher)
+    override fun finished(description: Description) = Dispatchers.resetMain()
+}
+
 /** Prepara la aplicación de Robolectric con el backend simulado. */
 object TestApp {
     val app: TutorApp get() = RuntimeEnvironment.getApplication() as TutorApp
 
+    lateinit var avances: FakeAvancesGateway
+        private set
+
     fun preparar(): FakeUsuariosGateway {
         app.container.sesion.cerrar()
+        avances = FakeAvancesGateway().also { app.container.avancesGateway = it }
         return FakeUsuariosGateway().also { app.container.usuariosGateway = it }
     }
 

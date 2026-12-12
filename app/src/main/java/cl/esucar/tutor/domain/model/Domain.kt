@@ -25,5 +25,21 @@ object Rules {
         progress.status != DeliveryStatus.APPROVED && progress.status != DeliveryStatus.SUBMITTED
 }
 
-/** Entrada de la bitácora de avances de una etapa (tabla SQLite «avances»). creado = epoch en milisegundos. */
-data class Avance(val id: Long, val etapa: String, val texto: String, val creado: Long)
+/**
+ * Entrada de la bitácora de avances de una etapa. Vive en avances-service y se guarda en caché
+ * local (SQLite) para consultarla sin conexión. creado = epoch en milisegundos.
+ */
+data class Avance(val id: Long, val etapa: String, val texto: String, val creado: Long,
+    val autorNombre: String = "", val comentario: String = "", val revisor: String = "") {
+    val revisado: Boolean get() = comentario.isNotBlank()
+}
+
+/** Estado de un hito en el servidor (tabla entregas de avances-service). */
+data class Entrega(val id: Long, val etapa: String, val autorNombre: String, val estado: DeliveryStatus,
+    val retroalimentacion: String = "", val revisor: String = "")
+
+data class ResumenEstudiante(val nombre: String, val total: Int, val revisados: Int)
+
+/** Resumen para coordinación y administración (GET /api/avances/resumen). */
+data class ResumenAvances(val total: Int, val sinRevisar: Int, val porEtapa: Map<String, Int>,
+    val porEstudiante: List<ResumenEstudiante>, val entregas: Map<DeliveryStatus, Int>)

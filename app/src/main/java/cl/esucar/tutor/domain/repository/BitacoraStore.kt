@@ -2,12 +2,17 @@ package cl.esucar.tutor.domain.repository
 
 import cl.esucar.tutor.domain.model.Avance
 
-/** Contrato de la bitácora de avances. La implementación real usa SQLite; las pruebas, una lista en memoria. */
+/**
+ * Caché LOCAL de la bitácora (SQLite). La fuente de verdad es avances-service;
+ * este almacenamiento permite seguir viendo los avances sin conexión.
+ */
 interface BitacoraStore {
-    /** Avances de una etapa, del más reciente al más antiguo. */
+    /** Avances guardados de una etapa, del más reciente al más antiguo. */
     fun listar(etapa: String): List<Avance>
-    /** Guarda un avance y devuelve su id. */
-    fun agregar(etapa: String, texto: String): Long
+    /** Reemplaza la caché de una etapa por la lista recibida del servidor. */
+    fun reemplazar(etapa: String, avances: List<Avance>)
+    /** Inserta o actualiza un avance (mismo id del servidor). */
+    fun guardar(avance: Avance)
     /** true si existía y se eliminó. */
     fun eliminar(id: Long): Boolean
 }

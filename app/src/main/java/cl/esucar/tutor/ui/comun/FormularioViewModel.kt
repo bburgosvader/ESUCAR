@@ -60,6 +60,9 @@ abstract class FormularioViewModel(protected val io: CoroutineDispatcher) : View
 
     protected fun refrescar() = actualizar { it.copy(revision = it.revision + 1) }
 
+    /** Descarta borradores y errores (por ejemplo, al cerrar sesión). Las subclases limpian además sus datos. */
+    open fun reiniciar() = actualizar { FormularioState(revision = it.revision + 1) }
+
     /** Ejecuta una llamada al backend fuera del hilo principal y publica el resultado o el error. */
     protected fun <T> ejecutar(accion: suspend () -> T, alTerminar: (T) -> Unit) {
         if (estado.busy) return

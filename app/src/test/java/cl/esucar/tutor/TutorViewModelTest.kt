@@ -7,7 +7,9 @@ import cl.esucar.tutor.domain.repository.*
 import cl.esucar.tutor.ui.navegacion.*
 import cl.esucar.tutor.ui.components.*
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
+import cl.esucar.tutor.data.repository.AvancesRepository
 import java.time.LocalDate
 
 class MemoryStore : TutorStore {
@@ -27,18 +29,13 @@ class MemoryStore : TutorStore {
     override fun faqs()=Catalog.faqs
 }
 
-class MemoryBitacora : BitacoraStore {
-    private val avances=mutableListOf<Avance>()
-    private var siguiente=1L
-    override fun listar(etapa: String)=avances.filter { it.etapa==etapa }.sortedByDescending { it.id }
-    override fun agregar(etapa: String,texto: String)=siguiente++.also { avances+=Avance(it,etapa,texto,it) }
-    override fun eliminar(id: Long)=avances.removeIf { it.id==id }
-}
-
 class TutorViewModelTest {
+    @get:Rule val main=MainDispatcherRule()
     private val store=MemoryStore()
-    private val bitacora=MemoryBitacora()
-    private val vm=TutorViewModel(store,bitacora)
+    private val servidor=FakeAvancesGateway("Ana")
+    private val cache=MemoryBitacora()
+    private val repo=AvancesRepository({ servidor },cache)
+    private val vm by lazy { TutorViewModel(store,repo,main.dispatcher) }
     private val stage=Catalog.stages.first()
     @Test fun permisosDependenDelRolDeLaSesion() {
         assertTrue(vm.usuario is Estudiante)
@@ -74,23 +71,65 @@ class TutorViewModelTest {
         assertTrue(vm.transition(stage,DeliveryStatus.IN_PROGRESS))
         assertEquals(DeliveryStatus.IN_PROGRESS,store.progress(stage).status)
     }
-    @Test fun bitacoraValidaAntesDeGuardarYSoloEstudianteEdita() {
+    @Test fun bitacoraCrudContraElServidorYSoloEstudianteEscribe() {
         vm.edit("avance_${stage.id}",FieldKind.AVANCE,"ok")
         assertFalse(vm.agregarAvance(stage))
         assertTrue(vm.ui.errors.containsKey("avance_${stage.id}"))
-        assertTrue(vm.avances(stage).isEmpty())
+        assertTrue(servidor.avances.isEmpty())
         vm.edit("avance_${stage.id}",FieldKind.AVANCE,"  Redacté el planteamiento del problema  ")
         assertTrue(vm.agregarAvance(stage))
+        assertEquals("Redacté el planteamiento del problema",servidor.avances.single().texto)
         assertEquals("Redacté el planteamiento del problema",vm.avances(stage).single().texto)
+        assertEquals(1,cache.listar(stage.id).size)
         assertEquals("",vm.draft("avance_${stage.id}",""))
+        // Editar (U del CRUD)
+        vm.iniciarEdicion(vm.avances(stage).single())
+        vm.edit(TutorViewModel.EDITAR,FieldKind.AVANCE,"Texto corregido")
+        assertTrue(vm.guardarEdicion(stage))
+        assertNull(vm.ui.editandoAvance)
+        assertEquals("Texto corregido",vm.avances(stage).single().texto)
         val id=vm.avances(stage).single().id
+        // Un docente no puede escribir en la bitácora del estudiante
         store.role=Role.TEACHER
         vm.edit("avance_${stage.id}",FieldKind.AVANCE,"Avance escrito por docente")
         assertFalse(vm.agregarAvance(stage))
-        assertFalse(vm.eliminarAvance(id))
+        assertFalse(vm.eliminarAvance(stage,id))
         store.role=Role.STUDENT
-        assertTrue(vm.eliminarAvance(id))
+        assertTrue(vm.eliminarAvance(stage,id))
         assertTrue(vm.avances(stage).isEmpty())
+        assertTrue(servidor.avances.isEmpty())
+    }
+    @Test fun sinConexionSeMuestraLaCopiaLocal() {
+        vm.edit("avance_${stage.id}",FieldKind.AVANCE,"Avance guardado con red")
+        vm.agregarAvance(stage)
+        servidor.sinConexion=true
+        vm.cargarAvances(stage,forzar=true)
+        assertTrue(vm.ui.sinConexion)
+        assertEquals("Avance guardado con red",vm.avances(stage).single().texto)
+        vm.edit("avance_${stage.id}",FieldKind.AVANCE,"Sin red no se guarda")
+        vm.agregarAvance(stage)
+        assertEquals(1,cache.listar(stage.id).size)
+        assertTrue(vm.ui.message.contains("No se pudo conectar"))
+    }
+    @Test fun envioDeHitoPasaPorElServidorYLaRevisionSeSincroniza() {
+        assertTrue(vm.transition(stage,DeliveryStatus.IN_PROGRESS))
+        stage.steps.indices.forEach { vm.check(stage,it,true) }
+        assertTrue(vm.transition(stage,DeliveryStatus.SUBMITTED))
+        assertEquals(DeliveryStatus.SUBMITTED,store.progress(stage).status)
+        val entrega=servidor.entregas.single()
+        assertEquals(stage.id,entrega.etapa)
+        kotlinx.coroutines.runBlocking { servidor.revisarEntrega(entrega.id,DeliveryStatus.IN_PROGRESS,"Delimita la población.") }
+        vm.sincronizarEntregas(forzar=true)
+        assertEquals(DeliveryStatus.IN_PROGRESS,store.progress(stage).status)
+        assertEquals("Delimita la población.",store.progress(stage).feedback)
+    }
+    @Test fun envioSinConexionNoMarcaEnviado() {
+        vm.transition(stage,DeliveryStatus.IN_PROGRESS)
+        stage.steps.indices.forEach { vm.check(stage,it,true) }
+        servidor.sinConexion=true
+        vm.transition(stage,DeliveryStatus.SUBMITTED)
+        assertEquals(DeliveryStatus.IN_PROGRESS,store.progress(stage).status)
+        assertTrue(vm.ui.message.startsWith("No se registró el envío"))
     }
     @Test fun invalidDraftSurvivesNavigationWithoutOverwritingValidData() {
         vm.saveNotes(stage,"Nota válida")
@@ -102,7 +141,7 @@ class TutorViewModelTest {
     @Test fun stateCanBeRestoredAfterProcessRecreation() {
         vm.navigate("Guía",stage.id)
         vm.edit("notes_${stage.id}",FieldKind.NOTES,"Nota sin guardar")
-        val recreated=TutorViewModel(store,bitacora)
+        val recreated=TutorViewModel(store,repo,main.dispatcher)
         recreated.restore(vm.ui)
         assertEquals(stage.id,recreated.ui.selected)
         assertEquals("Nota sin guardar",recreated.draft("notes_${stage.id}",""))
@@ -121,7 +160,7 @@ class TutorViewModelTest {
         store.role=Role.TEACHER
         assertTrue(vm.transition(stage,DeliveryStatus.APPROVED))
         assertEquals(1,vm.approved)
-        assertEquals(1,TutorViewModel(store,bitacora).approved)
+        assertEquals(1,TutorViewModel(store,repo,main.dispatcher).approved)
     }
     @Test fun deniedNotificationPermissionDisablesPreference() {
         vm.setReminders(true)

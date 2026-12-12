@@ -5,7 +5,7 @@ Dos microservicios propios en **Node.js 22 + Express**, cada uno con su propia b
 | Servicio | Puerto | Base de datos | Responsabilidad |
 |---|---|---|---|
 | `usuarios-service` | 3001 | `usuarios-service/data/usuarios.db` | Registro, login, recuperación de contraseña, perfil y roles |
-| `avances-service` | 3002 | `avances-service/data/avances.db` | CRUD de la bitácora de avances y revisión docente |
+| `avances-service` | 3002 | `avances-service/data/avances.db` | CRUD de la bitácora, entregas de hitos y revisión docente |
 
 ## Ejecutar
 
@@ -15,7 +15,7 @@ Requiere **Node.js 22.13 o superior** (recomendado Node 24 LTS).
 cd backend
 npm run install:all   # instala dependencias de ambos servicios
 npm start             # levanta 3001 y 3002
-npm test              # 16 pruebas de integración (node:test + supertest)
+npm test              # 17 pruebas de integración (node:test + supertest)
 ```
 
 Con Docker: `docker compose up --build`.
@@ -66,6 +66,9 @@ Toda cuenta registrada desde la app parte como ESTUDIANTE; solo el administrador
 | PUT | `/api/avances/:id` | ESTUDIANTE (texto) · PROFESOR/COORDINADOR (comentario) | Actualiza |
 | DELETE | `/api/avances/:id` | autor o ADMINISTRADOR | Elimina |
 | GET | `/api/avances/resumen` | PROFESOR, COORDINADOR, ADMINISTRADOR | Totales por etapa y por estudiante |
+| GET | `/api/entregas?estado=` | todos | Estado de los hitos. Estudiante: los suyos · Docentes: todos |
+| PUT | `/api/entregas/:etapa` | ESTUDIANTE | `{estado:"ENVIADO"}` registra el envío de un hito |
+| PUT | `/api/entregas/:id/revision` | PROFESOR, COORDINADOR | `{estado:"APROBADO"\|"EN_DESARROLLO", retroalimentacion}` |
 
 ## Variables de entorno
 

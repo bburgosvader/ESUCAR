@@ -56,6 +56,12 @@ internal fun TutorScreenHost.home() {
             }, LinearLayout.LayoutParams(-1, dp(14)))
             addText(box, "Trabajo de Título I · II · III", 14f, Color.WHITE)
         }
+        vm.sincronizarEntregas()
+        if (vm.usuario.tienePanelGestion) card(tint = pale) { box ->
+            addText(box, vm.usuario.panel, 18f, green, true)
+            addText(box, "Revisa hitos, comentarios, resumen o usuarios según tu rol.", 15f, muted)
+            button(box, "Ir a Gestión", true) { navigate("Gestión") }
+        }
         val next = vm.next
         addText(content, "Próximo paso", 21f, ink, true)
         if (next == null) card { addText(it, "¡Ruta completada! Todos tus hitos están aprobados.", 18f, green, true) }
@@ -64,8 +70,8 @@ internal fun TutorScreenHost.home() {
         if (late > 0) card(tint = Color.rgb(255, 236, 220)) { addText(it, "$late hito(s) con fecha vencida. Revisa tu planificación con el docente.", 16f) }
         button(content, "Explorar guía metodológica", true) { navigate("Guía") }
         button(content, "Resolver una duda") { navigate("Consultas") }
-        addText(content, "PROTOTIPO ACADÉMICO · Sin conexión", 12f, muted, true)
-        addText(content, "Contenido y fechas de ejemplo. Requieren validación del docente. Los datos se guardan en este dispositivo.", 14f, muted)
+        addText(content, "PROYECTO ACADÉMICO · DSY1105", 12f, muted, true)
+        addText(content, "Guías, checklist y notas se guardan en este dispositivo. Cuentas, bitácora y entregas se guardan en los microservicios del proyecto.", 14f, muted)
     }
 
 internal fun TutorScreenHost.stageCard(stage: Stage) {

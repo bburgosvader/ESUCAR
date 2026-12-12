@@ -81,3 +81,32 @@ test('resumen solo para docentes', async () => {
   assert.equal(r.body.porEstudiante.length, 2);
   assert.deepEqual(r.body.porEtapa.map((e) => e.etapa), ['marco', 'planteamiento']);
 });
+
+test('entregas: el estudiante envía y el profesor aprueba o devuelve', async () => {
+  const envio = await request(app).put('/api/entregas/problema').set('Authorization', EST).send({ estado: 'ENVIADO' });
+  assert.equal(envio.status, 201);
+  assert.equal(envio.body.estado, 'ENVIADO');
+  assert.equal((await request(app).put('/api/entregas/problema').set('Authorization', EST).send({ estado: 'APROBADO' })).status, 400);
+  assert.equal((await request(app).put('/api/entregas/problema').set('Authorization', PROF).send({ estado: 'ENVIADO' })).status, 403);
+  const pendientes = await request(app).get('/api/entregas?estado=ENVIADO').set('Authorization', PROF);
+  assert.equal(pendientes.body.length, 1);
+  const id = pendientes.body[0].id;
+  assert.equal((await request(app).put(`/api/entregas/${id}/revision`).set('Authorization', EST).send({ estado: 'APROBADO' })).status, 403);
+  assert.equal((await request(app).put(`/api/entregas/${id}/revision`).set('Authorization', PROF).send({ estado: 'EN_DESARROLLO', retroalimentacion: 'corto' })).status, 400);
+  const devuelto = await request(app).put(`/api/entregas/${id}/revision`).set('Authorization', PROF).send({ estado: 'EN_DESARROLLO', retroalimentacion: 'Delimita mejor la población' });
+  assert.equal(devuelto.body.estado, 'EN_DESARROLLO');
+  assert.equal(devuelto.body.revisor, 'Profe');
+  assert.equal((await request(app).put(`/api/entregas/${id}/revision`).set('Authorization', PROF).send({ estado: 'APROBADO' })).status, 409);
+  // Reenvío y aprobación
+  const reenvio = await request(app).put('/api/entregas/problema').set('Authorization', EST).send({ estado: 'ENVIADO' });
+  assert.equal(reenvio.status, 200);
+  const ok = await request(app).put(`/api/entregas/${id}/revision`).set('Authorization', COORD).send({ estado: 'APROBADO', retroalimentacion: '' });
+  assert.equal(ok.body.estado, 'APROBADO');
+  assert.equal((await request(app).put('/api/entregas/problema').set('Authorization', EST).send({ estado: 'ENVIADO' })).status, 409);
+  // Cada estudiante ve solo sus entregas
+  assert.equal((await request(app).get('/api/entregas').set('Authorization', EST2)).body.length, 0);
+  assert.equal((await request(app).get('/api/entregas').set('Authorization', EST)).body.length, 1);
+  assert.equal((await request(app).get('/api/entregas?estado=OTRO').set('Authorization', PROF)).status, 400);
+  const resumen = await request(app).get('/api/avances/resumen').set('Authorization', ADMIN);
+  assert.deepEqual(resumen.body.entregas, [{ estado: 'APROBADO', total: 1 }]);
+});

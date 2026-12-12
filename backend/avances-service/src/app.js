@@ -51,7 +51,8 @@ function crearApp(db, opciones = {}) {
       FROM avances GROUP BY autor_id, autor_nombre ORDER BY autor_nombre`).all();
     const total = db.prepare('SELECT COUNT(*) AS n FROM avances').get().n;
     const sinRevisar = db.prepare("SELECT COUNT(*) AS n FROM avances WHERE comentario = ''").get().n;
-    res.json({ total, sinRevisar, porEtapa, porEstudiante });
+    const entregas = db.prepare('SELECT estado, COUNT(*) AS total FROM entregas GROUP BY estado').all();
+    res.json({ total, sinRevisar, porEtapa, porEstudiante, entregas });
   });
 
   // READ: el estudiante ve solo los suyos; los docentes ven todos.
@@ -118,6 +119,58 @@ function crearApp(db, opciones = {}) {
     if (u.rol === 'ESTUDIANTE' && a.comentario) return error(res, 409, 'El avance ya fue revisado y no se puede eliminar.');
     db.prepare('DELETE FROM avances WHERE id = ?').run(a.id);
     res.status(204).end();
+  });
+
+  // ---------- Entregas de hitos (estado de cada etapa por estudiante) ----------
+  const entregaPorId = db.prepare('SELECT * FROM entregas WHERE id = ?');
+  const entregaPublica = (e) => ({
+    id: e.id, etapa: e.etapa, autorId: e.autor_id, autorNombre: e.autor_nombre, estado: e.estado,
+    retroalimentacion: e.retroalimentacion, revisor: e.revisor, actualizado: e.actualizado,
+  });
+  app.use('/api/entregas', autenticar);
+
+  app.get('/api/entregas', (req, res) => {
+    const { estado } = req.query;
+    if (estado && !['EN_DESARROLLO', 'ENVIADO', 'APROBADO'].includes(estado)) return error(res, 400, 'Estado inválido.');
+    const condiciones = [];
+    const valores = [];
+    if (!esDocente(req.usuario)) { condiciones.push('autor_id = ?'); valores.push(req.usuario.id); }
+    if (estado) { condiciones.push('estado = ?'); valores.push(estado); }
+    const where = condiciones.length ? `WHERE ${condiciones.join(' AND ')}` : '';
+    res.json(db.prepare(`SELECT * FROM entregas ${where} ORDER BY actualizado DESC`).all(...valores).map(entregaPublica));
+  });
+
+  // El estudiante registra el envío de un hito (crea o actualiza su entrega de esa etapa).
+  app.put('/api/entregas/:etapa', permitir('ESTUDIANTE'), (req, res) => {
+    const { etapa } = req.params;
+    if (!ETAPA.test(etapa)) return error(res, 400, 'Etapa inválida.');
+    if (req.body?.estado !== 'ENVIADO') return error(res, 400, 'El estudiante solo puede registrar el estado ENVIADO.');
+    const u = req.usuario;
+    const actual = db.prepare('SELECT * FROM entregas WHERE autor_id = ? AND etapa = ?').get(u.id, etapa);
+    if (actual?.estado === 'APROBADO') return error(res, 409, 'Este hito ya fue aprobado.');
+    const ahora = Date.now();
+    if (actual) {
+      db.prepare("UPDATE entregas SET estado = 'ENVIADO', autor_nombre = ?, actualizado = ? WHERE id = ?").run(u.nombre, ahora, actual.id);
+      return res.json(entregaPublica(entregaPorId.get(actual.id)));
+    }
+    const r = db.prepare("INSERT INTO entregas (etapa, autor_id, autor_nombre, estado, actualizado) VALUES (?, ?, ?, 'ENVIADO', ?)")
+      .run(etapa, u.id, u.nombre, ahora);
+    res.status(201).json(entregaPublica(entregaPorId.get(r.lastInsertRowid)));
+  });
+
+  // Profesor o coordinador aprueban o devuelven un hito enviado.
+  app.put('/api/entregas/:id/revision', permitir('PROFESOR', 'COORDINADOR'), (req, res) => {
+    const e = entregaPorId.get(Number(req.params.id));
+    if (!e) return error(res, 404, 'Entrega no encontrada.');
+    if (e.estado !== 'ENVIADO') return error(res, 409, 'Solo se pueden revisar hitos en estado ENVIADO.');
+    const estado = req.body?.estado;
+    const retro = String(req.body?.retroalimentacion ?? '').trim();
+    if (!['APROBADO', 'EN_DESARROLLO'].includes(estado)) return error(res, 400, 'El estado debe ser APROBADO o EN_DESARROLLO.');
+    if (retro.length > 2000) return error(res, 400, 'La retroalimentación admite hasta 2000 caracteres.');
+    if (estado === 'EN_DESARROLLO' && retro.length < 10) return error(res, 400, 'Para devolver el hito describe las correcciones (mínimo 10 caracteres).');
+    db.prepare('UPDATE entregas SET estado = ?, retroalimentacion = ?, revisor = ?, actualizado = ? WHERE id = ?')
+      .run(estado, retro, req.usuario.nombre, Date.now(), e.id);
+    res.json(entregaPublica(entregaPorId.get(e.id)));
   });
 
   app.use((_req, res) => error(res, 404, 'Ruta no encontrada.'));

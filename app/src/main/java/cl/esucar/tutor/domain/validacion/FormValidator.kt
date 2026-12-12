@@ -4,7 +4,7 @@ import cl.esucar.tutor.domain.model.*
 import java.net.URI
 import java.time.LocalDate
 
-enum class FieldKind { NAME, NOTES, FEEDBACK, FORMAT, RUBRIC, ENDPOINT, DATE, SEARCH, AVANCE }
+enum class FieldKind { NAME, NOTES, FEEDBACK, FORMAT, RUBRIC, ENDPOINT, DATE, SEARCH, AVANCE, COMENTARIO }
 
 /** Reglas puras, compartidas por formularios y acciones. No importa clases de Android. */
 object FormValidator {
@@ -37,6 +37,7 @@ object FormValidator {
                 else -> null
             }
             FieldKind.AVANCE -> if (value.length !in 3..500) "Describe el avance con entre 3 y 500 caracteres." else null
+            FieldKind.COMENTARIO -> if (value.length !in 3..1000) "Escribe un comentario de 3 a 1000 caracteres." else null
             FieldKind.SEARCH -> if (raw.length > 120) "Busca con un máximo de 120 caracteres." else null
         }
     }

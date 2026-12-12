@@ -82,7 +82,9 @@ class AndroidIntegrationTest {
         views(activity).filterIsInstance<CheckBox>().forEach { it.performClick() }; idle()
         click(activity,"Marcar como enviado")
         ShadowAlertDialog.getLatestAlertDialog().getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick(); idle()
+        esperar { Repository(context).progress(Catalog.stages.first()).status==DeliveryStatus.SUBMITTED }
         assertEquals(DeliveryStatus.SUBMITTED,Repository(context).progress(Catalog.stages.first()).status)
+        assertEquals(DeliveryStatus.SUBMITTED,TestApp.avances.entregas.single().estado)
         controller.pause().stop().destroy()
     }
     @Test fun bitacoraDesdeEtapa() {
@@ -91,8 +93,22 @@ class AndroidIntegrationTest {
         field(activity,"Nuevo avance").setText("Revisé tres fuentes bibliográficas"); idle()
         click(activity,"Guardar avance")
         val stage=Catalog.stages.first()
+        esperar { views(activity).filterIsInstance<android.widget.TextView>().any { it.text.toString()=="Revisé tres fuentes bibliográficas" } }
+        assertEquals("Revisé tres fuentes bibliográficas",TestApp.avances.avances.single().texto)
         assertEquals("Revisé tres fuentes bibliográficas",cl.esucar.tutor.data.repository.BitacoraRepository(context).listar(stage.id).single().texto)
         assertTrue(views(activity).filterIsInstance<android.widget.TextView>().any { it.text.toString()=="Revisé tres fuentes bibliográficas" })
+        controller.pause().stop().destroy()
+    }
+    @Test fun profesorVeLaPestanaGestionYApruebaUnHito() {
+        TestApp.iniciarSesion("Profesor Guía","profesor@example.org",cl.esucar.tutor.domain.model.Role.TEACHER)
+        kotlinx.coroutines.runBlocking { TestApp.avances.enviarEntrega(Catalog.stages.first().id) }
+        val controller=Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity=controller.get(); idle()
+        click(activity,"Gestión")
+        esperar { views(activity).filterIsInstance<Button>().any { it.text.toString()=="Aprobar hito" } }
+        click(activity,"Aprobar hito")
+        esperar { TestApp.avances.entregas.single().estado==DeliveryStatus.APPROVED }
+        assertEquals(DeliveryStatus.APPROVED,TestApp.avances.entregas.single().estado)
         controller.pause().stop().destroy()
     }
     @Test fun repositoryKeepsProgressAndLastGoodRemoteContent() {

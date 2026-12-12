@@ -49,8 +49,8 @@ open class TutorScreenHost : ComponentActivity() {
     internal lateinit var vm: TutorViewModel
     internal lateinit var perfil: cl.esucar.tutor.ui.perfil.PerfilViewModel
     internal val perfilFields = mutableMapOf<String, ValidatedField>()
-    internal var perfilRevision = -1
-    internal var perfilMessage = 0
+    internal lateinit var gestion: cl.esucar.tutor.ui.gestion.GestionViewModel
+    internal val gestionFields = mutableMapOf<String, ValidatedField>()
     internal lateinit var content: LinearLayout
     internal val page get() = vm.ui.page
     internal val selected get() = vm.ui.selected
@@ -95,6 +95,7 @@ open class TutorScreenHost : ComponentActivity() {
         vm = ViewModelProvider(this,(application as cl.esucar.tutor.TutorApp).container.viewModelFactory)[TutorViewModel::class.java]
         auth=ViewModelProvider(this,(application as cl.esucar.tutor.TutorApp).container.viewModelFactory)[cl.esucar.tutor.ui.auth.LoginViewModel::class.java]
         perfil=ViewModelProvider(this,(application as cl.esucar.tutor.TutorApp).container.viewModelFactory)[cl.esucar.tutor.ui.perfil.PerfilViewModel::class.java]
+        gestion=ViewModelProvider(this,(application as cl.esucar.tutor.TutorApp).container.viewModelFactory)[cl.esucar.tutor.ui.gestion.GestionViewModel::class.java]
         savedInstanceState?.let { saved ->
             fun strings(key: String): Map<String,String> = saved.getBundle(key)?.let { b -> b.keySet().associateWith { b.getString(it).orEmpty() } } ?: emptyMap()
             vm.restore(TutorUiState(page=saved.getString("page","Inicio"),selected=saved.getString("selected"),
@@ -108,7 +109,8 @@ open class TutorScreenHost : ComponentActivity() {
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         Reminders.schedule(this)
         ContentSyncService.schedule(this)
-        observarPerfil()
+        observar(perfil,perfilFields)
+        observar(gestion,gestionFields)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 var signature: List<Any?>?=null
@@ -116,7 +118,7 @@ open class TutorScreenHost : ComponentActivity() {
                     // Se vuelve a dibujar solo cuando cambia el modo de la pantalla de acceso o la sesión.
                     val next=listOf(state.session,state.register,state.recover,state.codeSent,state.busy,state.info)
                     if(signature!=next) {
-                        if(signature!=null && signature?.first()!=state.session) { vm.resetSession(); Reminders.schedule(this@TutorScreenHost); ContentSyncService.schedule(this@TutorScreenHost) }
+                        if(signature!=null && signature?.first()!=state.session) { vm.resetSession(); perfil.reiniciar(); gestion.reiniciar(); Reminders.schedule(this@TutorScreenHost); ContentSyncService.schedule(this@TutorScreenHost) }
                         signature=next
                         render()
                     }
@@ -144,13 +146,16 @@ open class TutorScreenHost : ComponentActivity() {
             }
         }
     }
-    private fun observarPerfil() {
+    /** Observa un FormularioViewModel: redibuja al cambiar su revisión, muestra errores por campo y mensajes. */
+    private fun observar(form: cl.esucar.tutor.ui.comun.FormularioViewModel, campos: Map<String, ValidatedField>) {
+        var revisionVista = -1
+        var mensajeVisto = form.estado.messageId
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                perfil.form.collect { state ->
-                    if(perfilRevision!=state.revision) { val primera=perfilRevision<0; perfilRevision=state.revision; if(!primera) render() }
-                    perfilFields.forEach { (key,field) -> field.showResult(state.errors[key],key in state.touched) }
-                    if(perfilMessage!=state.messageId) { perfilMessage=state.messageId; if(state.message.isNotBlank()) toast(state.message) }
+                form.form.collect { state ->
+                    if(revisionVista!=state.revision) { val primera=revisionVista<0; revisionVista=state.revision; if(!primera) render() }
+                    campos.forEach { (key,field) -> field.showResult(state.errors[key],key in state.touched) }
+                    if(mensajeVisto!=state.messageId) { mensajeVisto=state.messageId; if(state.message.isNotBlank()) toast(state.message) }
                 }
             }
         }

@@ -6,6 +6,9 @@ import cl.esucar.tutor.data.local.Catalog
 import cl.esucar.tutor.domain.model.*
 import cl.esucar.tutor.domain.validacion.*
 import cl.esucar.tutor.domain.repository.*
+import cl.esucar.tutor.data.remote.ApiErrors
+import cl.esucar.tutor.data.repository.AvancesRepository
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,10 +23,19 @@ data class TutorUiState(
     val drafts: Map<String, String> = emptyMap(), val errors: Map<String, String> = emptyMap(),
     val touched: Set<String> = emptySet(), val revision: Int = 0,
     val message: String = "", val messageId: Int = 0, val busy: Boolean = false,
-    val syncMessage: String = "La actualización automática requiere una fuente HTTPS y conexión."
+    val syncMessage: String = "La actualización automática requiere una fuente HTTPS y conexión.",
+    // Bitácora remota (avances-service) por etapa
+    val avances: Map<String, List<Avance>> = emptyMap(), val avancesSolicitados: Set<String> = emptySet(),
+    val cargandoAvances: Set<String> = emptySet(), val sinConexion: Boolean = false,
+    val editandoAvance: Long? = null, val guardandoAvance: Boolean = false,
+    val entregasSincronizadas: Boolean = false, val enviando: String? = null,
 )
 
-class TutorViewModel(private val store: TutorStore, private val bitacora: BitacoraStore) : ViewModel() {
+class TutorViewModel(
+    private val store: TutorStore,
+    private val avancesRepo: AvancesRepository,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
+) : ViewModel() {
     private val mutableState = MutableStateFlow(TutorUiState())
     val state: StateFlow<TutorUiState> = mutableState.asStateFlow()
     val ui: TutorUiState get() = state.value
@@ -73,21 +85,100 @@ class TutorViewModel(private val store: TutorStore, private val bitacora: Bitaco
     fun saveNotes(stage: Stage,text: String) {
         if(editable(stage) && edit("notes_${stage.id}",FieldKind.NOTES,text)) store.save(stage,progress(stage).copy(notes=text))
     }
-    /** Bitácora SQLite: consultas pequeñas y locales, se leen al dibujar la etapa. */
-    fun avances(stage: Stage) = bitacora.listar(stage.id)
+    // ---------- Bitácora (avances-service + caché SQLite) ----------
+    fun avances(stage: Stage): List<Avance> = ui.avances[stage.id].orEmpty()
+    fun cargandoAvances(stage: Stage) = stage.id in ui.cargandoAvances
+
+    /** Pide la bitácora al servidor una vez por etapa (o de nuevo si [forzar]). Sin red, usa la caché. */
+    fun cargarAvances(stage: Stage, forzar: Boolean = false) {
+        if (!forzar && stage.id in ui.avancesSolicitados) return
+        if (stage.id in ui.cargandoAvances) return
+        update { it.copy(avancesSolicitados = it.avancesSolicitados + stage.id, cargandoAvances = it.cargandoAvances + stage.id) }
+        viewModelScope.launch {
+            val r = withContext(io) { runCatching { avancesRepo.listar(stage.id) } }
+            update { s ->
+                r.fold(
+                    { lista -> s.copy(avances = s.avances + (stage.id to lista.avances), sinConexion = lista.sinConexion) },
+                    { s },
+                ).copy(cargandoAvances = s.cargandoAvances - stage.id, revision = s.revision + 1)
+            }
+            r.exceptionOrNull()?.let { message(ApiErrors.mensaje(it)) }
+        }
+    }
+
+    /** Ejecuta una escritura en el servidor y vuelve a leer la bitácora de la etapa. */
+    private fun escribirAvance(stage: Stage, exito: String, accion: suspend () -> Unit, despues: (TutorUiState) -> TutorUiState = { it }) {
+        if (ui.guardandoAvance) return
+        update { it.copy(guardandoAvance = true, revision = it.revision + 1) }
+        viewModelScope.launch {
+            val r = withContext(io) { runCatching { accion() } }
+            update { s -> (if (r.isSuccess) despues(s) else s).copy(guardandoAvance = false) }
+            message(r.exceptionOrNull()?.let { ApiErrors.mensaje(it) } ?: exito)
+            if (r.isSuccess) cargarAvances(stage, forzar = true) else refresh()
+        }
+    }
+
     fun agregarAvance(stage: Stage): Boolean {
-        if(!usuario.registraAvances) return false
-        val key="avance_${stage.id}"
-        val texto=draft(key,"")
-        if(!edit(key,FieldKind.AVANCE,texto)) return false
-        bitacora.agregar(stage.id,texto.trim())
-        update { it.copy(drafts=it.drafts-key, touched=it.touched-key) }
-        message("Avance guardado en la bitácora"); refresh(); return true
+        if (!usuario.registraAvances) return false
+        val key = "avance_${stage.id}"
+        val texto = draft(key, "")
+        if (!edit(key, FieldKind.AVANCE, texto)) return false
+        escribirAvance(stage, "Avance guardado en la bitácora", { avancesRepo.crear(stage.id, texto) }) {
+            it.copy(drafts = it.drafts - key, touched = it.touched - key)
+        }
+        return true
     }
-    fun eliminarAvance(id: Long): Boolean {
-        if(!usuario.registraAvances || !bitacora.eliminar(id)) return false
-        message("Avance eliminado"); refresh(); return true
+
+    fun iniciarEdicion(avance: Avance) {
+        if (!usuario.registraAvances || avance.revisado) return
+        update { it.copy(editandoAvance = avance.id, drafts = it.drafts + (EDITAR to avance.texto), errors = it.errors - EDITAR, revision = it.revision + 1) }
     }
+
+    fun cancelarEdicion() = update { it.copy(editandoAvance = null, drafts = it.drafts - EDITAR, errors = it.errors - EDITAR, revision = it.revision + 1) }
+
+    fun guardarEdicion(stage: Stage): Boolean {
+        val id = ui.editandoAvance ?: return false
+        if (!usuario.registraAvances) return false
+        val texto = draft(EDITAR, "")
+        if (!edit(EDITAR, FieldKind.AVANCE, texto)) return false
+        escribirAvance(stage, "Avance actualizado", { avancesRepo.editar(id, texto) }) {
+            it.copy(editandoAvance = null, drafts = it.drafts - EDITAR, touched = it.touched - EDITAR)
+        }
+        return true
+    }
+
+    fun eliminarAvance(stage: Stage, id: Long): Boolean {
+        if (!usuario.registraAvances) return false
+        escribirAvance(stage, "Avance eliminado", { avancesRepo.eliminar(id) })
+        return true
+    }
+
+    // ---------- Entregas (estado del hito en el servidor) ----------
+    /**
+     * Trae del servidor las revisiones del profesor guía y las aplica al progreso local:
+     * aprobado → Aprobado; devuelto con correcciones → En desarrollo con la retroalimentación.
+     */
+    fun sincronizarEntregas(forzar: Boolean = false) {
+        if (!usuario.trabajaEtapas || (ui.entregasSincronizadas && !forzar)) return
+        update { it.copy(entregasSincronizadas = true) }
+        viewModelScope.launch {
+            val r = withContext(io) { runCatching { avancesRepo.entregas() } }
+            val entregas = r.getOrNull() ?: return@launch
+            var cambios = 0
+            entregas.forEach { e ->
+                val stage = stages.firstOrNull { it.id == e.etapa } ?: return@forEach
+                val local = progress(stage)
+                val nuevo = when {
+                    e.estado == DeliveryStatus.APPROVED && local.status != DeliveryStatus.APPROVED -> local.copy(status = DeliveryStatus.APPROVED, feedback = e.retroalimentacion)
+                    e.estado == DeliveryStatus.IN_PROGRESS && local.status == DeliveryStatus.SUBMITTED -> local.copy(status = DeliveryStatus.IN_PROGRESS, feedback = e.retroalimentacion)
+                    else -> null
+                }
+                if (nuevo != null) { store.save(stage, nuevo); cambios++ }
+            }
+            if (cambios > 0) { message("Tu profesor guía revisó $cambios hito(s)."); refresh() }
+        }
+    }
+
     fun saveFeedback(stage: Stage,text: String) {
         if(usuario.revisaHitos && edit("feedback_${stage.id}",FieldKind.FEEDBACK,text)) store.save(stage,progress(stage).copy(feedback=text))
     }
@@ -118,8 +209,21 @@ class TutorViewModel(private val store: TutorStore, private val bitacora: Bitaco
             update { it.copy(errors=it.errors+(key to error), touched=it.touched+key) }
             message(error); return false
         }
+        if(usuario.trabajaEtapas && target==DeliveryStatus.SUBMITTED) { enviarAlServidor(stage); return true }
         store.save(stage,progress(stage).copy(status=target))
         update { it.copy(errors=it.errors-"delivery") }; message("Estado actualizado: ${target.label}"); refresh(); return true
+    }
+    /** Registra el envío en avances-service; solo si el servidor confirma se marca Enviado localmente. */
+    private fun enviarAlServidor(stage: Stage) {
+        if(ui.enviando!=null) return
+        update { it.copy(enviando=stage.id, errors=it.errors-"delivery", revision=it.revision+1) }
+        viewModelScope.launch {
+            val r=withContext(io) { runCatching { avancesRepo.enviarEntrega(stage.id) } }
+            if(r.isSuccess) store.save(stage,progress(stage).copy(status=DeliveryStatus.SUBMITTED))
+            update { it.copy(enviando=null) }
+            message(r.exceptionOrNull()?.let { "No se registró el envío: ${ApiErrors.mensaje(it)}" } ?: "Hito enviado a tu profesor guía")
+            refresh()
+        }
     }
     fun attach(stage: Stage,uri: String): Boolean {
         if(!editable(stage) || !uri.startsWith("content://")) { message("No se puede vincular el documento a este hito."); return false }
@@ -143,4 +247,6 @@ class TutorViewModel(private val store: TutorStore, private val bitacora: Bitaco
             update { it.copy(busy=false,syncMessage=text) }
         }
     }
+
+    companion object { const val EDITAR = "editar_avance" }
 }
