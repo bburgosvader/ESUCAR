@@ -1,64 +1,80 @@
-# Arquitectura MVVM
+# Arquitectura
+
+## Vista general
 
 ```mermaid
-flowchart TD
-    UI[MainActivity y ValidatedField] -->|eventos| VM[TutorViewModel]
-    VM -->|estado inmutable StateFlow| UI
-    VM --> V[FormValidator y Rules]
-    VM --> P[TutorStore]
-    P --> R[Repository]
-    R --> D[SharedPreferences / catálogo local]
-    VM --> BS[BitacoraStore]
-    BS --> BR[BitacoraRepository]
-    BR --> DB[(SQLite bitacora_*.db)]
-    UI --> N[DeviceIntents y Reminders]
-    UI --> S[ContentSync / JobScheduler]
-    S --> R
+flowchart LR
+    subgraph App Android
+        UI[Pantallas] -->|eventos| VM[ViewModels]
+        VM -->|StateFlow| UI
+        VM --> REPO[Repositorios]
+        REPO --> LOCAL[(SharedPreferences + SQLite)]
+        REPO --> RF[Retrofit]
+    end
+    RF -->|JWT| US[usuarios-service :3001]
+    RF -->|JWT| AS[avances-service :3002]
+    RF -->|sin token| EXT[API Nager.Date feriados]
+    US --> DBU[(usuarios.db)]
+    AS --> DBA[(avances.db)]
 ```
 
-- **Vista:** construye controles, recoge entradas y observa estado solo cuando está iniciada. Se limita a representar errores calculados por el ViewModel. Los recursos Android de corta duración se manejan desde la Activity y la capa `nativo`.
-- **ViewModel:** mantiene borradores, errores, navegación, progreso y operaciones; no guarda referencias a Activity ni a vistas. Rechaza modificaciones incompatibles con el rol y el estado de la entrega. `viewModelScope` controla la actualización de FAQ.
-- **Dominio:** modelos, contrato de datos y validadores sin dependencia de Android. Las pruebas usan `MemoryStore` para verificar decisiones sin almacenamiento real.
-- **Datos:** `Repository` implementa `TutorStore`. Mantiene las claves `tutor_v1` para que una actualización desde 1.0 conserve notas, estados y configuración. Es adecuado para un MVP de seis hitos; una versión multiusuario requeriría otro almacenamiento y autorización real.
-- **Recursos del dispositivo:** documentos por Storage Access Framework, notificaciones por canal con permisos y calendario mediante un Intent que el usuario confirma. No se pide acceso global de lectura/escritura a almacenamiento ni calendario.
+## Capas de la app (MVVM)
 
-## Conservación de estado
+- **Vista (`ui/*Screen.kt`, `TutorScreenHost`)**: dibuja controles y envía eventos. No valida ni llama a la red.
+- **ViewModel**: `TutorViewModel` (guía, etapas, bitácora, entregas, feriados), `LoginViewModel` (ingreso, registro, recuperación), `PerfilViewModel` y `GestionViewModel`. Los dos últimos heredan de `FormularioViewModel`, que resuelve borradores, errores, carga y mensajes. Todos exponen `StateFlow` y reciben el `CoroutineDispatcher` por constructor para poder probarlos.
+- **Dominio (`domain/`)**: modelos, jerarquía `Usuario` (4 roles), reglas (`Rules`, `FormValidator`, `AuthValidator`) y contratos (`UsuariosGateway`, `AvancesGateway`, `FeriadosGateway`, `BitacoraStore`, `TutorStore`). Sin dependencias de Android.
+- **Datos (`data/`)**:
+  - `remote/`: interfaces Retrofit, DTO y adaptadores `Remote*Gateway`; `ApiClient` agrega el token JWT solo a los microservicios propios; `ApiErrors` traduce errores.
+  - `local/`: `SesionStore` (token y rol), `BitacoraDb` (SQLite v2), `Catalog` (guías y FAQ).
+  - `repository/`: `AuthRepository`, `AvancesRepository` (servidor + caché SQLite), `FeriadosRepository`, `Repository` (progreso local por cuenta), `BitacoraRepository`.
+- **DI (`di/AppContainer.kt`)**: construye todo a mano. Los gateways remotos se pueden reemplazar en las pruebas.
 
-El ViewModel sobrevive a recreaciones de la Activity. La Activity guarda navegación y borradores en `onSaveInstanceState` para restaurarlos después de recreación de proceso. Los datos válidos se persisten en SharedPreferences. La bitácora de avances usa SQLite: `BitacoraDb` (SQLiteOpenHelper, versión 1, tabla `avances`) y `BitacoraRepository` (implementa `BitacoraStore`) con `ContentValues` y argumentos `?`. El nombre de la base deriva del archivo de la cuenta activa y se resuelve en cada operación, así cada cuenta tiene su propia bitácora. Los borradores inválidos no reemplazan datos válidos y pueden corregirse al regresar al formulario.
+## Roles (POO)
+
+```text
+Usuario (abstracta)
+├── Estudiante          trabaja etapas, registra avances, envía hitos
+├── Docente (abstracta) revisa hitos y edita pauta
+│   ├── ProfesorGuia
+│   └── Coordinador     + resumen general y listado de usuarios
+└── Administrador       gestiona usuarios y roles, no evalúa
+```
+
+La interfaz pregunta al objeto (`usuario.revisaHitos`, `usuario.puedeCambiarEstado(...)`) en vez de comparar roles. El backend aplica las mismas reglas en cada endpoint.
+
+## Flujo de un hito
+
+1. El estudiante completa la lista y pulsa **Marcar como enviado** → `PUT /api/entregas/:etapa`.
+2. El profesor guía o coordinador lo ve en **Gestión** → aprueba o devuelve con retroalimentación (`PUT /api/entregas/:id/revision`).
+3. Al abrir Inicio, la app del estudiante sincroniza las entregas y actualiza su progreso local.
+
+## Paquetes
+
+```text
+cl/esucar/tutor/
+├── MainActivity.kt, TutorApp.kt
+├── di/AppContainer.kt
+├── domain/
+│   ├── model/        Domain.kt (etapas, avances, entregas, feriados), Usuario.kt (roles)
+│   ├── repository/   contratos de datos
+│   └── validacion/   FormValidator, AuthValidator
+├── data/
+│   ├── local/        SesionStore, BitacoraDb, Catalog
+│   ├── remote/       ApiClient, UsuariosApi, AvancesApi, FeriadosApi, Remote*Gateway, ContentSync
+│   └── repository/   Auth, Avances, Feriados, Bitacora, Repository
+├── nativo/           documentos, calendario, notificaciones y alarmas
+└── ui/
+    ├── auth/         ingreso, registro y recuperación
+    ├── comun/        FormularioViewModel
+    ├── components/   campos validados, botones, animaciones
+    ├── estudiante/   Inicio, Guía, Etapa, Consultas
+    ├── gestion/      panel por rol
+    ├── navegacion/   host, navegación y TutorViewModel
+    ├── perfil/       perfil, contraseña y ajustes
+    ├── profesor/     pauta de referencia
+    └── theme/
+```
 
 ## Animaciones
 
-`UiAnimations` concentra entrada de pantalla (180 ms), corrección visual de errores (220 ms) y transición de barras de progreso (350 ms). Comprueba `ValueAnimator.areAnimatorsEnabled()` antes de ejecutarlas. No agrega esperas artificiales ni bloquea botones mientras anima.
-
-Referencias técnicas: [capa de UI de Android](https://developer.android.com/topic/architecture/ui-layer), [intents comunes](https://developer.android.com/guide/components/intents-common), [pruebas con Robolectric](https://robolectric.org/getting-started/).
-
-## Organización por paquetes
-
-Se reorganizó tomando como referencia la separación de responsabilidades del [proyecto del compañero](https://github.com/rfelipe715/tutor-app-esucar/tree/main/app/src/main/java/cl/duoc/tutorvirtual), conservando las funciones propias del MVP. No se agregaron paquetes vacíos para simular funcionalidades.
-
-```text
-MainActivity.kt              Punto de entrada (6 líneas)
-TutorApp.kt                  Inicio y contenedor de la aplicación
-data/
-  local/Catalog.kt           Guías y FAQ incluidas
-  local/BitacoraDb.kt        SQLite de la bitácora (SQLiteOpenHelper)
-  repository/Repository.kt  Persistencia local
-  repository/BitacoraRepository.kt  CRUD SQLite de la bitácora
-  remote/ContentSyncService.kt  Actualización HTTPS
-di/AppContainer.kt          Construcción e inyección de dependencias
-domain/
-  model/Domain.kt            Modelos y reglas de estados
-  repository/TutorStore.kt   Contrato del repositorio
-  repository/BitacoraStore.kt  Contrato de la bitácora
-  validacion/FormValidator.kt  Validaciones puras
-nativo/                     Documentos, calendario y notificaciones
-ui/
-  components/               Campos, controles y animaciones compartidas
-  estudiante/               InicioScreen, GuiaScreen, EtapaScreen, AyudaScreen
-  profesor/RevisionScreen.kt  Formulario y revisión docente
-  perfil/PerfilScreen.kt     Perfil y ajustes
-  navegacion/               Host de pantallas, navegación y ViewModel
-  theme/TutorTheme.kt        Paleta de colores
-```
-
-`TutorApp` posee `AppContainer`, que construye el repositorio e inyecta `TutorStore` al ViewModel mediante una fábrica. `MainActivity` hereda del host de ciclo de vida; el contenido de cada pantalla está en su archivo, implementado como función de extensión del host. Los componentes compartidos están en `ui/components` y el formulario docente en `ui/profesor`.
+`UiAnimations` concentra la entrada de pantalla (180 ms), la sacudida del campo con error (220 ms) y la transición de barras de progreso (350 ms). Respeta la configuración de animaciones del sistema.
