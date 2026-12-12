@@ -1,6 +1,6 @@
 # Pruebas
 
-## App Android (107 pruebas escritas)
+## App Android (108 pruebas escritas)
 
 Herramientas: **JUnit 4**, **MockK**, **kotlinx-coroutines-test** y **Robolectric 4.17** (Android simulado en la JVM).
 
@@ -12,7 +12,7 @@ Herramientas: **JUnit 4**, **MockK**, **kotlinx-coroutines-test** y **Robolectri
 | `PerfilViewModelTest` | Modificación de perfil y cambio de contraseña (MockK) |
 | `GestionViewModelTest` | Revisión de hitos, comentarios, resumen y gestión de usuarios por rol |
 | `AuthRepositoryTest`, `AvancesRepositoryTest` | Validación previa, sesión, caché local vs. servidor (MockK) |
-| `RemoteGatewaysTest`, `ApiErrorsTest`, `FeriadosTest` | DTO de Retrofit → dominio y mensajes de error |
+| `RemoteGatewaysTest`, `ApiErrorsTest`, `FeriadosTest`, `ProductosApiTest` | DTO de Retrofit → dominio, mensajes de error y lectura de la API de productos |
 | `FormValidatorTest`, `RulesTest` | Reglas puras de formularios y estados |
 | `SesionStoreTest`, `RepositoryTest`, `BitacoraIntegrationTest` | Persistencia local real (SharedPreferences y SQLite) |
 | `AuthIntegrationTest`, `AndroidIntegrationTest`, `MaterialVisualTest` | Flujos de interfaz completos con backend simulado |

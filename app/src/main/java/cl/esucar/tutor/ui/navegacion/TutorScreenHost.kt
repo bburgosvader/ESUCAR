@@ -58,6 +58,9 @@ open class TutorScreenHost : ComponentActivity() {
     internal val query get() = vm.ui.query
     internal val category get() = vm.ui.category
     internal var pickingStage: String? = null
+    internal var productos: List<cl.esucar.tutor.data.remote.Producto>? = null
+    internal var productosBox: LinearLayout? = null
+    internal var productosCargando = false
     internal val fields = mutableMapOf<String, ValidatedField>()
     internal var revision = -1
     internal var lastMessage = 0

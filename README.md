@@ -50,6 +50,7 @@ Los roles se modelan con herencia y polimorfismo (`domain/model/Usuario.kt`).
 - **Bitácora de avances** (CRUD completo) guardada en `avances-service`, con copia SQLite para verla sin conexión.
 - **Entregas:** Por iniciar → En desarrollo → Enviado → Aprobado / devuelto. La revisión del profesor llega a la app del estudiante.
 - **Panel de Gestión** según el rol: hitos por revisar, avances sin comentario, resumen y usuarios.
+- **Productos demo** (API externa indicada por el docente): listado en Ajustes.
 - **Feriados de Chile** (API externa): próximos feriados en Inicio y aviso si una entrega cae en feriado.
 - **Consultas:** 15 preguntas frecuentes con búsqueda y filtro; actualización opcional desde JSON HTTPS.
 
@@ -89,10 +90,11 @@ Los roles se modelan con herencia y polimorfismo (`domain/model/Usuario.kt`).
 
 Detalle de cuerpos, roles y variables de entorno: [backend/README.md](backend/README.md).
 
-### Externo · Nager.Date
+### Externos
 
 | Método | URL | Uso |
 |---|---|---|
+| GET | `https://nora-core.tech-solutions.cl/api/demo/mobile/productos` | API de productos indicada por el docente; se muestra en **Ajustes → Productos demo** |
 | GET | `https://date.nager.at/api/v3/PublicHolidays/{año}/CL` | Feriados nacionales de Chile (consumido con Retrofit) |
 
 ## Cómo ejecutar

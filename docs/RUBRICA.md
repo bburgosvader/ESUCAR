@@ -12,7 +12,7 @@ Revisión de la versión **2.0.0** contra el encargo del EFT (requisitos mínimo
 | **IE 2.4.1** Dos o más recursos nativos | 15% | Selector de documentos (SAF), notificaciones locales + AlarmManager (con permiso `POST_NOTIFICATIONS`) y calendario del sistema (`nativo/`) |
 | **IE 3.1.1** Pantallas, formularios y flujos completos | 15% | Ingreso, registro, recuperación de contraseña, Inicio, Guía, Etapa, Consultas, Gestión y Ajustes (perfil y contraseña). Todos los formularios con validación por campo |
 | **IE 3.1.2** Microservicios con base de datos y endpoints | 20% | `backend/usuarios-service` (3001) y `backend/avances-service` (3002), Node.js + Express + SQLite + JWT. 17 pruebas de integración. Endpoints en [backend/README.md](../backend/README.md) |
-| **IE 3.1.3** API externa integrada en la interfaz | 5% | Feriados de Chile (date.nager.at) vía **Retrofit**: próximos feriados en Inicio y aviso si una entrega cae en feriado. Cliente HTTP separado, sin token y sin escribir en la base local ni en los microservicios |
+| **IE 3.1.3** API externa integrada en la interfaz | 5% | API de productos indicada por el docente (`data/remote/ProductosApi.kt`, en Ajustes). Además, feriados de Chile (date.nager.at) vía **Retrofit**: próximos feriados en Inicio y aviso si una entrega cae en feriado. Cliente HTTP separado, sin token y sin escribir en la base local ni en los microservicios |
 | **IE 3.2.1** Pruebas unitarias ≥ 80% de la lógica | 10% | JUnit 4 + **MockK** + kotlinx-coroutines-test + Robolectric sobre ViewModels, repositorios, adaptadores Retrofit y dominio. Medición: `./gradlew jacocoLogicReport` y `jacocoLogicVerification` (falla bajo 80%) |
 | **IE 3.3.1** APK firmado con `.jks` y configuración | 5% | `keystore/esucar-release.jks`, `keystore.properties` y `signingConfigs.release` en `app/build.gradle.kts`. Generar con `./gradlew assembleRelease` |
 
@@ -21,7 +21,7 @@ Revisión de la versión **2.0.0** contra el encargo del EFT (requisitos mínimo
 | Requisito | Cumplimiento |
 |---|---|
 | Tema contextualizado | Tutor virtual de Trabajo de Título para ESUCAR |
-| API externa pública | Nager.Date (feriados), con Retrofit |
+| API externa pública | Productos demo (indicada por el docente) y Nager.Date (feriados, con Retrofit) |
 | Backend propio con microservicios, CRUD y endpoints | 2 microservicios; CRUD de usuarios y de avances desde la app |
 | Al menos dos recursos nativos | Tres: documentos, notificaciones/alarmas y calendario |
 | Pruebas unitarias del frontend | Sí (ver IE 3.2.1) |
