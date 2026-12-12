@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins { id("com.android.application") }
 
 // Dirección del PC donde corre el backend (npm start en /backend).
@@ -16,6 +18,25 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "USUARIOS_URL", "\"http://$backendHost:3001/\"")
         buildConfigField("String", "AVANCES_URL", "\"http://$backendHost:3002/\"")
+    }
+    // Firma del APK release con keystore/esucar-release.jks (ver keystore.properties en la raíz).
+    val firma = Properties().apply {
+        val archivo = rootProject.file("keystore.properties")
+        if (archivo.exists()) archivo.inputStream().use { load(it) }
+    }
+    signingConfigs {
+        create("release") {
+            storeFile = rootProject.file(firma.getProperty("storeFile", "keystore/esucar-release.jks"))
+            storePassword = firma.getProperty("storePassword")
+            keyAlias = firma.getProperty("keyAlias")
+            keyPassword = firma.getProperty("keyPassword")
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
+        }
     }
     buildFeatures { buildConfig = true }
     compileOptions {
