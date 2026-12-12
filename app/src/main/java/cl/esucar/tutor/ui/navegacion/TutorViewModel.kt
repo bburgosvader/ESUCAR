@@ -270,7 +270,7 @@ class TutorViewModel(
         if(endpoint.isBlank()) { edit("endpoint",FieldKind.ENDPOINT,draft("endpoint",endpoint)); message("Guarda primero una fuente HTTPS."); return }
         update { it.copy(busy=true,syncMessage="Consultando contenidos…") }
         viewModelScope.launch {
-            val result=withContext(Dispatchers.IO) { runCatching(download) }
+            val result=withContext(io) { runCatching(download) }
             val text=result.getOrElse { "No se pudo actualizar. Se conserva la biblioteca local. Revisa la conexión y la URL." }
             update { it.copy(busy=false,syncMessage=text) }
         }

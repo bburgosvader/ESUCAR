@@ -184,6 +184,43 @@ class TutorViewModelTest {
         assertEquals("",vm.ui.feriadosError)
         assertTrue(vm.ui.proximosFeriados.isNotEmpty())
     }
+    @Test fun busquedaYFiltrosDeConsultas() {
+        vm.setQuery("metodologia")
+        assertTrue(vm.searchResults().isNotEmpty())
+        vm.setQuery("x".repeat(121))
+        assertTrue(vm.searchResults().isEmpty())
+        vm.setQuery("")
+        vm.setCategory("Inexistente")
+        assertTrue(vm.searchResults().isEmpty())
+        vm.setCourse(2)
+        assertEquals(2,vm.ui.course)
+    }
+    @Test fun fuenteRemotaDeContenidosSeValidaYSincroniza() {
+        vm.edit("endpoint",FieldKind.ENDPOINT,"http://inseguro.cl")
+        assertFalse(vm.saveEndpoint())
+        vm.synchronize { "no debería llamarse" }
+        assertTrue(vm.ui.message.contains("Guarda primero"))
+        vm.edit("endpoint",FieldKind.ENDPOINT,"https://example.org/faq.json")
+        assertTrue(vm.saveEndpoint())
+        assertEquals("https://example.org/faq.json",store.endpoint)
+        vm.synchronize { "Preguntas actualizadas" }
+        assertEquals("Preguntas actualizadas",vm.ui.syncMessage)
+        vm.synchronize { throw IllegalStateException("caída") }
+        assertTrue(vm.ui.syncMessage.startsWith("No se pudo actualizar"))
+        assertFalse(vm.ui.busy)
+    }
+    @Test fun resumenDelInicio() {
+        assertEquals(0,vm.approved)
+        assertEquals(stage.id,vm.next?.id)
+        assertTrue(vm.overdue>=0)
+        assertEquals(store.syncTime,vm.syncTime)
+        assertFalse(vm.reminders)
+        assertEquals(Catalog.stages.size,vm.stages.size)
+        vm.message("Hola")
+        assertEquals("Hola",vm.ui.message)
+        vm.resetSession()
+        assertEquals("Inicio",vm.ui.page)
+    }
     @Test fun deniedNotificationPermissionDisablesPreference() {
         vm.setReminders(true)
         vm.permissionResult(false)
