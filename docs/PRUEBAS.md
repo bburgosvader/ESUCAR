@@ -42,4 +42,4 @@ cd backend && npm test
 5. Ingresar como `admin@esucar.cl`: cambiar el rol de un usuario. Como `coordinador@esucar.cl`: revisar el resumen.
 6. Probar **¿Olvidaste tu contraseña?**, cambiar el perfil y la contraseña.
 7. Apagar el backend: la bitácora muestra la copia local y los formularios avisan el error de conexión.
-8. Recursos nativos: vincular un documento, agregar la fecha al calendario y probar la notificación.
+8. Recursos nativos: vincular un documento, agregar la fecha al calendario y probar la notificación con **Ajustes → Probar notificación**. Las fechas de los hitos son las del calendario 2026; si ya pasaron, los recordatorios automáticos no se programan.

@@ -46,13 +46,14 @@ Aplicación móvil Android (**Kotlin + Android Views + Material 3**) con **micro
 Los roles se modelan con herencia y polimorfismo (`domain/model/Usuario.kt`).
 
 ### Trabajo de título
-- **Guía metodológica** de seis etapas, con orientación, formato, criterios y checklist.
+- **Guía metodológica** con los 10 hitos evaluados de Trabajo de Título I (anteproyecto), II (estudio de caso) y III (informe final y defensa), tomados de los programas de asignatura de ESUCAR: orientación, formato y ponderación, criterios simplificados y checklist.
+- **Fechas oficiales** del calendario académico ESUCAR 2026 para cada hito, y tarjeta con las próximas actividades del calendario en Inicio.
 - **Bitácora de avances** (CRUD completo) guardada en `avances-service`, con copia SQLite para verla sin conexión.
 - **Entregas:** Por iniciar → En desarrollo → Enviado → Aprobado / devuelto. La revisión del profesor llega a la app del estudiante.
 - **Panel de Gestión** según el rol: hitos por revisar, avances sin comentario, resumen y usuarios.
 - **Productos demo** (API externa indicada por el docente): listado en Ajustes.
 - **Feriados de Chile** (API externa): próximos feriados en Inicio y aviso si una entrega cae en feriado.
-- **Consultas:** 15 preguntas frecuentes con búsqueda y filtro; actualización opcional desde JSON HTTPS.
+- **Consultas:** 125 preguntas frecuentes (121 de la *Guía metodológica para Trabajo de Título* de ESUCAR, filtrables por capítulo, y 4 sobre el uso de la app) con búsqueda sin distinguir tildes; actualización opcional desde JSON HTTPS.
 
 ### Recursos nativos
 - **Documentos:** vincular y abrir archivos con el selector de Android (SAF).
@@ -178,4 +179,4 @@ Pantallas ──eventos──▶ ViewModels ──▶ Repositorios ──▶ Sha
 
 ## Contexto del caso
 
-Caso académico DSY1105 del CITT Duoc UC para acompañar el Trabajo de Título en ESUCAR. Busca reducir las consultas repetitivas y mejorar el seguimiento de entregables con una herramienta móvil. Las guías, pautas y fechas iniciales son de ejemplo y deben validarse con el docente.
+Caso académico DSY1105 del CITT Duoc UC para acompañar el Trabajo de Título en ESUCAR. Busca reducir las consultas repetitivas y mejorar el seguimiento de entregables con una herramienta móvil. El contenido académico (hitos, ponderaciones, fechas y preguntas frecuentes) proviene de los programas de Trabajo de Título, el calendario académico 2026 y la guía metodológica entregados por ESUCAR. Los criterios de evaluación por hito son una versión simplificada; el profesor guía puede ajustarlos en la app.
