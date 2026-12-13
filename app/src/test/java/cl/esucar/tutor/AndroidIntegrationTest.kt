@@ -76,8 +76,8 @@ class AndroidIntegrationTest {
         assertEquals("Estudiante",Repository(context).name)
         controller.pause().stop().destroy()
     }
-    /** «Abrir etapa» en Inicio abre el próximo paso: el hito pendiente con la fecha límite más cercana. */
-    private val proximoHito get()=Catalog.stages.minBy { it.deadline }
+    /** «Abrir etapa» en Inicio abre el próximo paso: el primer hito sin aprobar del catálogo. */
+    private val proximoHito get()=Catalog.stages.first()
     @Test fun deliveryFlowRequiresCompleteChecklist() {
         val controller=Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity=controller.get(); idle(); click(activity,"Abrir etapa"); click(activity,"Comenzar esta etapa")

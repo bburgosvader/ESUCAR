@@ -2,8 +2,8 @@ package cl.esucar.tutor.data.local
 
 import cl.esucar.tutor.domain.model.Faq
 
-// Archivo generado a partir de «Guía metodológica para Trabajo de Título: preguntas frecuentes por
-// capítulo» (ESUCAR). La categoría es el capítulo de la guía. No editar a mano: regenerar desde la guía.
+// Transcrito de «Guía metodológica para Trabajo de Título: preguntas frecuentes por capítulo» (ESUCAR).
+// La categoría es el capítulo de la guía. Si la institución actualiza la guía, actualizar este archivo.
 /** 121 preguntas frecuentes de la guía metodológica, ordenadas por capítulo. */
 internal val faqsGuia: List<Faq> = listOf(
     Faq("¿Qué es el planteamiento del problema?", "Planteamiento del problema",
