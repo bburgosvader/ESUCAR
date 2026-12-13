@@ -24,17 +24,10 @@ class Repository(private val context: Context,private val fixedDataFile: String?
         get() = prefs.getBoolean("reminders", false)
         set(value) { prefs.edit().putBoolean("reminders", value).apply() }
     override val syncTime: String get() = prefs.getString("sync_time", "Sin actualizaciones remotas")!!
-    private val start: LocalDate
-        get() {
-            val stored = prefs.getString("start", null)
-            if (stored != null) return LocalDate.parse(stored)
-            val now = LocalDate.now()
-            prefs.edit().putString("start", now.toString()).apply()
-            return now
-        }
     override fun progress(stage: Stage): Progress {
         val raw = prefs.getString("stage_${stage.id}", null)
-        if (raw == null) return Progress(date = start.plusDays(stage.days))
+        // Sin progreso guardado, la fecha límite es la oficial del calendario académico.
+        if (raw == null) return Progress(date = stage.deadline)
         val json = JSONObject(raw)
         val checked = json.optJSONArray("checked") ?: JSONArray()
         return Progress(DeliveryStatus.valueOf(json.getString("status")), LocalDate.parse(json.getString("date")),

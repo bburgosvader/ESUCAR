@@ -44,7 +44,7 @@ import cl.esucar.tutor.R
 
 internal fun TutorScreenHost.faqs() {
         addText(content, "Resuelve tus dudas", 28f, ink, true)
-        addText(content, "Respuestas de una biblioteca local. No es un chatbot de inteligencia artificial.", 15f, muted)
+        addText(content, "Preguntas de la Guía metodológica de Trabajo de Título de ESUCAR, ordenadas por capítulo. Funcionan sin conexión; no es un chatbot de inteligencia artificial.", 15f, muted)
         val search = input(content,"Buscar por tema o pregunta",query,false,"search",FieldKind.SEARCH,"Máximo 120 caracteres · búsqueda sin distinguir tildes")
         val all = vm.faqs()
         val categories = listOf("Todas") + all.map { it.category }.distinct()

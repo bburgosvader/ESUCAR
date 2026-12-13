@@ -68,6 +68,7 @@ internal fun TutorScreenHost.home() {
         else stageCard(next)
         val late = vm.overdue
         if (late > 0) card(tint = Color.rgb(255, 236, 220)) { addText(it, "$late hito(s) con fecha vencida. Revisa tu planificación con el docente.", 16f) }
+        calendarioCard()
         feriadosCard()
         button(content, "Explorar guía metodológica", true) { navigate("Guía") }
         button(content, "Resolver una duda") { navigate("Consultas") }
@@ -78,12 +79,26 @@ internal fun TutorScreenHost.home() {
 internal fun TutorScreenHost.stageCard(stage: Stage) {
         val p = vm.progress(stage)
         card { box ->
-            addText(box, "TRABAJO DE TÍTULO ${stage.course}  •  ${p.status.label}", 12f, green, true)
+            addText(box, "${stage.courseLabel.uppercase()}  •  ${p.status.label}", 12f, green, true)
             addText(box, stage.title, 21f, ink, true)
             addText(box, stage.description, 15f, muted)
             addText(box, "Entrega: ${p.date.format(dateFormat)}${if (Rules.overdue(p, LocalDate.now())) " · Vencido" else ""}", 14f, ink, true)
             addText(box, "Lista de avance: ${p.checked.size}/${stage.steps.size}", 14f, muted)
             button(box, "Abrir etapa") { vm.navigate("Guía",stage.id) }
+        }
+    }
+
+/** Próximas actividades del calendario académico ESUCAR (contenido local, disponible sin conexión). */
+internal fun TutorScreenHost.calendarioCard() {
+        card { box ->
+            addText(box, "Calendario académico ESUCAR", 19f, ink, true)
+            addText(box, "Fechas oficiales 2026; la institución puede modificarlas.", 13f, muted)
+            val eventos = vm.proximosEventos()
+            if (eventos.isEmpty()) addText(box, "El calendario 2026 terminó. Consulta con tu coordinación las fechas del próximo año.", 15f)
+            eventos.forEach { e ->
+                val fecha = if (e.hasta == e.desde) e.desde.format(dateFormat) else "${e.desde.format(dateFormat)} al ${e.hasta.format(dateFormat)}"
+                addText(box, "$fecha · ${e.nombre}", 15f)
+            }
         }
     }
 

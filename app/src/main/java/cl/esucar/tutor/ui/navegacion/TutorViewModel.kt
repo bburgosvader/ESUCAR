@@ -55,6 +55,8 @@ class TutorViewModel(
     val reminders get() = store.reminders
     val syncTime get() = store.syncTime
     val stages get() = Catalog.stages
+    val cursos get() = Catalog.cursos
+    fun proximosEventos(hoy: LocalDate = LocalDate.now()) = Rules.proximosEventos(Catalog.calendario, hoy)
     val approved get() = stages.count { progress(it).status == DeliveryStatus.APPROVED }
     val overdue get() = stages.count { Rules.overdue(progress(it), LocalDate.now()) }
     val next get() = stages.filter { progress(it).status != DeliveryStatus.APPROVED }.minByOrNull { progress(it).date }

@@ -1,52 +1,250 @@
 package cl.esucar.tutor.data.local
 
-import cl.esucar.tutor.domain.model.*
-import cl.esucar.tutor.domain.validacion.*
-import cl.esucar.tutor.domain.repository.*
+import cl.esucar.tutor.domain.model.EventoAcademico
+import cl.esucar.tutor.domain.model.Faq
+import cl.esucar.tutor.domain.model.Stage
+import java.time.LocalDate
 
-/** Contenido ilustrativo para el MVP; requiere validación del docente antes de uso académico real. */
+/**
+ * Contenido académico de la app, tomado del material oficial de ESUCAR:
+ * - Programas de asignatura: Trabajo de Título I (ESU-19-02, anteproyecto), Trabajo de Título I
+ *   (ESU-20-03, estudio de caso) y Trabajo de Título II (ESU-20-04, investigación y defensa). En la app
+ *   se presentan como Trabajo de Título I, II y III, en el orden en que el estudiante los cursa.
+ * - Calendario de actividades académicas 2026 (fechas de estados de avance, informes y defensas).
+ * - Guía metodológica para Trabajo de Título: preguntas frecuentes por capítulo (ver [faqsGuia]).
+ * Los criterios de cada hito son una versión simplificada de la guía; el profesor guía puede editarlos.
+ */
 object Catalog {
+    /** Nombre de cada asignatura; la posición coincide con [Stage.course] (1, 2 y 3). */
+    val cursos = listOf(
+        "Trabajo de Título I · Anteproyecto",
+        "Trabajo de Título II · Estudio de caso",
+        "Trabajo de Título III · Informe final y defensa",
+    )
+
     val stages = listOf(
-        Stage("problema", 1, "Planteamiento del problema", "Delimita una situación investigable y explica por qué merece ser estudiada.",
-            "Informe editable: contexto, problema, pregunta, objetivo general, objetivos específicos y justificación.",
-            listOf("Describe el contexto sin incluir datos personales ni operativos sensibles.", "Delimita el problema por población, espacio y período.", "Formula una pregunta clara que pueda responderse con evidencia.", "Redacta un objetivo general y objetivos específicos coherentes con la pregunta.", "Explica relevancia, viabilidad y límites del estudio."),
-            listOf("Claridad y delimitación del problema", "Coherencia entre pregunta y objetivos", "Justificación sustentada y viabilidad"), 7),
-        Stage("marco", 1, "Marco teórico", "Organiza antecedentes y conceptos que fundamentan tu investigación.",
-            "Informe con antecedentes, conceptos centrales y lista de referencias según la pauta del docente.",
-            listOf("Selecciona palabras clave y busca fuentes académicas pertinentes.", "Registra autor, año, título y procedencia de cada fuente.", "Compara hallazgos y reconoce vacíos de conocimiento.", "Organiza conceptos por temas vinculados a tus objetivos.", "Revisa que cada cita tenga su referencia y evita copiar sin atribución."),
-            listOf("Pertinencia y calidad de fuentes", "Síntesis crítica de antecedentes", "Trazabilidad entre citas y referencias"), 21),
-        Stage("metodo", 2, "Diseño metodológico", "Define cómo obtendrás evidencia para responder tu pregunta.",
-            "Diseño: enfoque, alcance, participantes, técnicas, instrumentos, procedimiento y resguardos éticos.",
-            listOf("Justifica un enfoque cualitativo, cuantitativo o mixto.", "Define población, muestra y criterios de selección.", "Relaciona cada objetivo con una técnica de recolección.", "Diseña y revisa tus instrumentos con el docente.", "Documenta consentimiento, confidencialidad y almacenamiento seguro."),
-            listOf("Coherencia del diseño con los objetivos", "Justificación de participantes e instrumentos", "Resguardos éticos y factibilidad"), 35),
-        Stage("datos", 2, "Recogida de información", "Aplica el plan aprobado y registra la evidencia de forma ordenada.",
-            "Bitácora de aplicación e informe de recolección; anexos anonimizados y autorizados.",
-            listOf("Confirma aprobación del docente y autorizaciones necesarias.", "Realiza un piloto y ajusta el instrumento si corresponde.", "Aplica el procedimiento de manera consistente.", "Anonimiza y organiza los registros de investigación.", "Documenta incidencias y límites de la recolección."),
-            listOf("Cumplimiento del procedimiento", "Calidad y organización de los registros", "Protección de participantes y evidencia"), 49),
-        Stage("analisis", 3, "Análisis de resultados", "Transforma los datos en hallazgos relacionados con tus objetivos.",
-            "Capítulo de resultados y discusión con tablas o categorías explicadas y fuentes identificadas.",
-            listOf("Revisa calidad y consistencia de los datos.", "Aplica el análisis definido en el diseño metodológico.", "Presenta resultados por objetivo con tablas o categorías.", "Distingue evidencia, interpretación y limitaciones.", "Contrasta tus hallazgos con el marco teórico."),
-            listOf("Trazabilidad de resultados con la evidencia", "Rigor y claridad del análisis", "Discusión vinculada a los objetivos"), 63),
-        Stage("final", 3, "Informe final y presentación", "Integra tu trabajo, responde la pregunta y prepara la defensa.",
-            "Informe final y presentación. Extensión, tipografía y tiempos definidos por el docente.",
-            listOf("Redacta conclusiones que respondan a los objetivos.", "Explicita limitaciones y recomendaciones sustentadas.", "Verifica estructura, numeración, citas, referencias y anexos.", "Revisa la pauta de evaluación con tu profesor guía.", "Ensaya una presentación clara y prepara respuestas sobre tu método."),
-            listOf("Integración y coherencia del informe", "Conclusiones respaldadas por resultados", "Claridad de presentación y dominio metodológico"), 77)
+        // ---------- Trabajo de Título I · Anteproyecto (programa ESU-19-02, segundo semestre 2026) ----------
+        Stage("problema", 1, "Anteproyecto I: problema de investigación",
+            "Identifica una problemática policial investigable y delimítala: qué, quiénes, dónde y cuándo.",
+            "Estado de avance · Anteproyecto I (25 % de la nota de Trabajo de Título I).\n" +
+                "Documento con antecedentes del problema con evidencia citada, descripción del problema, delimitación " +
+                "(qué, quiénes, dónde y cuándo) y análisis de viabilidad. Citas y referencias en norma APA 7.ª edición. " +
+                "Extensión y formato según la pauta del profesor guía.",
+            listOf("Elige una problemática frecuente de tu repartición o unidad policial y distingue el tema del problema.",
+                "Reúne antecedentes recientes (de 5 a 10 años) que demuestren que el problema existe: cifras, estudios o normativa.",
+                "Identifica el vacío de conocimiento: qué no se sabe aún sobre el problema.",
+                "Delimita el fenómeno: qué se estudia, en quiénes, dónde y en qué período.",
+                "Comprueba la viabilidad: acceso a los datos, permisos institucionales, tiempo y recursos.",
+                "Revisa que el texto no incluya datos personales ni información operativa sensible."),
+            listOf("El problema es concreto y se distingue claramente del tema",
+                "Los antecedentes demuestran el problema con evidencia citada en APA 7",
+                "La delimitación precisa qué, quiénes, dónde y cuándo",
+                "El problema es viable con el tiempo y los recursos disponibles"),
+            LocalDate.of(2026, 8, 28)),
+        Stage("objetivos", 1, "Anteproyecto II: pregunta, objetivos y justificación",
+            "Formula la pregunta de investigación, el objetivo general, los objetivos específicos y la justificación.",
+            "Estado de avance · Anteproyecto II (25 % de la nota de Trabajo de Título I).\n" +
+                "Documento con pregunta general y preguntas específicas, objetivo general y de 3 a 5 objetivos específicos, " +
+                "justificación (relevancia operativa, administrativa, institucional y social) y matriz de consistencia. " +
+                "Citas en norma APA 7.ª edición.",
+            listOf("Redacta la pregunta general indicando qué se estudia, en quiénes, dónde y cuándo.",
+                "Formula un único objetivo general con un verbo en infinitivo alineado a la pregunta.",
+                "Define entre 3 y 5 objetivos específicos que, sumados, cumplan el objetivo general.",
+                "Evita verbos operativos o no verificables, como «aplicar una encuesta», «conocer» o «mejorar».",
+                "Justifica con conveniencia, relevancia social, implicancias prácticas, valor teórico y utilidad metodológica.",
+                "Construye la matriz de consistencia: problema, preguntas, objetivos y variables o categorías."),
+            listOf("La pregunta incluye fenómeno, población, contexto y período",
+                "El objetivo general es único y responde a la pregunta",
+                "Los objetivos específicos son verificables y suman el general",
+                "El verbo de los objetivos corresponde al alcance del estudio",
+                "La justificación explica para qué sirve el estudio y a quién beneficia"),
+            LocalDate.of(2026, 10, 2)),
+        Stage("anteproyecto", 1, "Informe y defensa del anteproyecto",
+            "Integra el anteproyecto con su marco conceptual inicial y prepara su defensa.",
+            "Evaluación final · Informe del anteproyecto (40 %) y defensa del anteproyecto (10 %) de Trabajo de Título I.\n" +
+                "Informe con planteamiento del problema, preguntas, objetivos, justificación, marco conceptual inicial " +
+                "(conceptos clave definidos con fuentes confiables) y referencias en norma APA 7.ª edición. " +
+                "La fecha de la defensa la informa el profesor guía.",
+            listOf("Selecciona fuentes confiables: bases académicas, repositorios de tesis, normativa institucional y legal, y organismos oficiales.",
+                "Registra lo que lees en una matriz bibliográfica: autor, año, objetivo, metodología, resultados y aporte.",
+                "Haz un mapeo conceptual del problema con nubes de palabras, esquemas o matrices.",
+                "Define cada concepto clave comparando dos o tres autores y elige la definición que usarás.",
+                "Verifica que cada cita tenga su referencia en APA 7 y que cada referencia esté citada.",
+                "Ensaya la defensa: problema, objetivos, justificación y conceptos centrales."),
+            listOf("El anteproyecto es coherente entre problema, preguntas y objetivos",
+                "Los conceptos clave están definidos con fuentes confiables",
+                "Las citas y referencias cumplen la norma APA 7.ª edición",
+                "La defensa explica el problema y justifica las decisiones tomadas"),
+            LocalDate.of(2026, 11, 6)),
+
+        // ---------- Trabajo de Título II · Estudio de caso (programa ESU-20-03, primer semestre 2026) ----------
+        Stage("caso", 2, "Primera parcial: planteamiento del caso",
+            "Convierte una situación real en un caso de estudio y plantea el problema, las preguntas y la unidad de análisis.",
+            "Estado de avance · Primera parcial (30 % de la nota de Trabajo de Título II).\n" +
+                "Documento con el modelo y tipo de caso elegido, planteamiento del problema (objetivos, delimitación, " +
+                "preguntas, justificación y viabilidad), proposiciones o hipótesis, unidad o unidades de análisis y " +
+                "contexto del caso. Citas en norma APA 7.ª edición.",
+            listOf("Elige el modelo de estudio de caso: centrado en el análisis, en la aplicación de principios y normas legales o en la resolución de situaciones.",
+                "Define el tipo de caso (de valores, incidente, solución razonada, búsqueda real o temático) y explica por qué lo es.",
+                "Plantea el problema: objetivos, delimitación, preguntas de investigación y relación entre variables.",
+                "Justifica el caso por conveniencia, relevancia, implicancias prácticas, valor teórico y utilidad metodológica.",
+                "Analiza la viabilidad: acceso a la información, permisos, tiempo y recursos.",
+                "Formula proposiciones o hipótesis y define la unidad de análisis y su contexto."),
+            listOf("La situación se convierte en un caso de estudio pertinente",
+                "El planteamiento incluye objetivos, preguntas y delimitación",
+                "La justificación y la viabilidad están argumentadas",
+                "La unidad de análisis y el contexto del caso están definidos"),
+            LocalDate.of(2026, 4, 24)),
+        Stage("datos", 2, "Segunda parcial: fuentes e instrumentos",
+            "Define las fuentes de información y los instrumentos de recolección, y cómo se vinculan los datos con tus preguntas.",
+            "Estado de avance · Segunda parcial (30 % de la nota de Trabajo de Título II).\n" +
+                "Documento con fuentes de información, técnicas e instrumentos de recolección, lógica que vincula los " +
+                "datos con las preguntas y proposiciones, y resguardos éticos. Fuentes citadas en norma APA 7.ª edición; " +
+                "instrumentos en anexos.",
+            listOf("Identifica las fuentes de información del caso: documentos, personas y registros institucionales.",
+                "Elige la técnica (entrevista, observación, análisis documental o encuesta) y su instrumento.",
+                "Construye el instrumento a partir de los objetivos con una matriz de correspondencia.",
+                "Valida el instrumento con juicio de expertos o una prueba piloto.",
+                "Explica cómo cada dato responde a una pregunta o proposición del caso.",
+                "Describe el consentimiento informado, la confidencialidad y el resguardo de los datos."),
+            listOf("Las fuentes son confiables y pertinentes al caso",
+                "La técnica y el instrumento son coherentes con los objetivos",
+                "Se explica la lógica que vincula datos, preguntas y proposiciones",
+                "Los resguardos éticos están descritos"),
+            LocalDate.of(2026, 5, 29)),
+        Stage("analisis", 2, "Evaluación final: análisis y reporte del caso",
+            "Analiza la información, interpreta los datos con criterios explícitos y redacta el reporte del caso.",
+            "Evaluación final (40 % de la nota de Trabajo de Título II).\n" +
+                "Reporte del caso con planteamiento, fuentes e instrumentos, análisis de toda la información, criterios " +
+                "de interpretación e inferencias, resultados y conclusiones del caso. Referencias en norma APA 7.ª edición.",
+            listOf("Prepara la información: revisa registros incompletos y transcribe o codifica los datos.",
+                "Analiza toda la información siguiendo tus preguntas y proposiciones.",
+                "Declara los criterios con que interpretas los datos antes de hacer inferencias.",
+                "Distingue lo que muestran los datos de tu interpretación.",
+                "Redacta el reporte del caso con los resultados ordenados por objetivo.",
+                "Reflexiona críticamente sobre el proceso y las limitaciones del caso."),
+            listOf("El análisis abarca toda la información recolectada",
+                "Los criterios de interpretación son explícitos y coherentes",
+                "Las inferencias se sostienen en los datos",
+                "El reporte del caso es claro y responde a los objetivos"),
+            LocalDate.of(2026, 6, 19)),
+
+        // ---------- Trabajo de Título III · Informe final y defensa (programa ESU-20-04, segundo semestre 2026) ----------
+        Stage("marco", 3, "Primer estado de avance: problema y marco teórico",
+            "Afina el planteamiento y la justificación, y construye el marco teórico de tu investigación.",
+            "Primer estado de avance (20 % de la nota de Trabajo de Título III).\n" +
+                "Capítulos I y II: planteamiento del problema (objetivos, delimitación, preguntas, justificación y " +
+                "viabilidad) y marco teórico (antecedentes investigativos, bases teóricas y marco conceptual; marco legal " +
+                "o institucional si corresponde). Citas y referencias en norma APA 7.ª edición.",
+            listOf("Actualiza el planteamiento: objetivos, delimitación, preguntas o hipótesis, justificación y viabilidad.",
+                "Busca fuentes en bases académicas, repositorios de tesis, normativa y organismos oficiales.",
+                "Organiza el marco teórico por variables o categorías, no por autores.",
+                "Presenta los antecedentes de lo internacional a lo local y compáralos entre sí.",
+                "Elige y justifica la teoría que sustenta tu trabajo.",
+                "Cierra con una síntesis o un mapa conceptual de las variables y sus relaciones."),
+            listOf("El planteamiento está alineado con los objetivos y las preguntas",
+                "Los antecedentes se comparan y sintetizan, no solo se resumen",
+                "La teoría elegida se justifica en relación con el problema",
+                "Las variables o categorías quedan definidas para operacionalizarlas",
+                "Citas y referencias en APA 7, sin plagio (revisión con Turnitin)"),
+            LocalDate.of(2026, 8, 28)),
+        Stage("metodo", 3, "Segundo estado de avance: marco metodológico",
+            "Define el diseño, la población o muestra, las técnicas e instrumentos y los resguardos éticos del trabajo de campo.",
+            "Segundo estado de avance (30 % de la nota de Trabajo de Título III).\n" +
+                "Capítulo III: diseño, tipo y enfoque de la investigación; universo, población o muestra; técnicas, " +
+                "instrumentos y recolección de la información; rigor metodológico, ético y trabajo de campo. " +
+                "Instrumentos y consentimientos en anexos.",
+            listOf("Justifica el enfoque (cuantitativo, cualitativo o mixto) y el diseño según tu pregunta.",
+                "Declara el alcance y verifica que coincida con los verbos de tus objetivos.",
+                "Define población, muestra, tipo de muestreo y criterios de inclusión y exclusión.",
+                "Operacionaliza las variables o define las categorías a partir del marco teórico.",
+                "Valida tus instrumentos con 3 a 5 expertos y una prueba piloto.",
+                "Describe el procedimiento de campo, el plan de análisis y los resguardos éticos."),
+            listOf("El enfoque, el alcance y el diseño son coherentes con los objetivos",
+                "La muestra y el tipo de muestreo están justificados",
+                "Las técnicas e instrumentos están validados y vinculados a los objetivos",
+                "El procedimiento está descrito de forma que el estudio se pueda replicar",
+                "Los resguardos éticos están descritos"),
+            LocalDate.of(2026, 10, 2)),
+        Stage("final", 3, "Informe final: resultados y conclusiones",
+            "Presenta los resultados por objetivo, discútelos con el marco teórico y concluye respondiendo la pregunta.",
+            "Informe final (parte del 50 % «Informe final y defensa» de Trabajo de Título III).\n" +
+                "Informe completo: capítulos I a III, análisis de resultados por objetivo con discusión, conclusiones por " +
+                "objetivo, propuesta de alternativas de solución, limitaciones, recomendaciones, referencias en norma " +
+                "APA 7.ª edición y anexos. Revisado con el software antiplagio Turnitin.",
+            listOf("Prepara los datos e informa cuántos casos quedaron válidos.",
+                "Presenta los resultados por objetivo específico, con tablas y figuras numeradas y comentadas.",
+                "Discute cada hallazgo comparándolo con los antecedentes y la teoría.",
+                "Redacta una conclusión por objetivo y responde explícitamente la pregunta de investigación.",
+                "Propón alternativas de solución, recomendaciones y limitaciones a partir de los resultados.",
+                "Verifica con la matriz de consistencia que título, pregunta, objetivos y conclusiones dicen lo mismo.",
+                "Revisa citas, referencias, formato y ortografía, y pasa el documento por Turnitin."),
+            listOf("Los resultados están ordenados por objetivo y respaldados por datos",
+                "La discusión contrasta los hallazgos con el marco teórico",
+                "Las conclusiones responden la pregunta y no agregan datos nuevos",
+                "La propuesta de solución se deriva de los resultados",
+                "El informe cumple el formato, la norma APA 7 y la revisión antiplagio"),
+            LocalDate.of(2026, 11, 6)),
+        Stage("defensa", 3, "Defensa solemne",
+            "Prepara la exposición de tu trabajo ante la comisión en la ceremonia de defensa.",
+            "Defensa solemne (parte del 50 % «Informe final y defensa» de Trabajo de Título III). " +
+                "Semana del 16 al 20 de noviembre de 2026; repetición del 22 al 26 de noviembre.\n" +
+                "Presentación de 20 a 25 minutos con material de apoyo, centrada en el problema, los objetivos, la " +
+                "metodología, los resultados clave y las conclusiones.",
+            listOf("Prepara el material de apoyo siguiendo la estructura entregada por los docentes.",
+                "Centra la exposición en problema, objetivos, metodología, resultados clave y conclusiones.",
+                "Ensaya al menos 4 veces para ajustar los tiempos (20 a 25 minutos) y la oratoria.",
+                "Prepara respuestas a las preguntas que suele hacer la comisión en cada capítulo.",
+                "Ten a mano la matriz de consistencia como apoyo para responder."),
+            listOf("La exposición respeta el tiempo y la estructura entregada",
+                "Explica con claridad el problema, el método, los resultados y las conclusiones",
+                "Responde a la comisión con dominio y fundamentos",
+                "El material de apoyo es claro y pertinente"),
+            LocalDate.of(2026, 11, 16)),
     )
-    val faqs = listOf(
-        Faq("¿Cómo delimito mi problema?", "Metodología", "Identifica una situación concreta, la población, el contexto y el período. Explica qué se conoce y qué falta investigar. Evita preguntas tan amplias que no puedas responder en el tiempo disponible."),
-        Faq("¿Cómo redacto un objetivo?", "Metodología", "Usa un verbo en infinitivo que indique el propósito, por ejemplo describir, analizar o comparar. Precisa qué estudiarás y en qué contexto. Los objetivos específicos deben contribuir al general."),
-        Faq("¿Qué enfoque debo elegir?", "Metodología", "Parte de la pregunta: explorar experiencias puede requerir un enfoque cualitativo; medir frecuencias o relaciones, uno cuantitativo. Un enfoque mixto debe justificar cómo se integran ambos. Valida la elección con tu docente."),
-        Faq("¿Qué diferencia hay entre población y muestra?", "Metodología", "La población es el conjunto de unidades sobre el que se centra el estudio. La muestra es el subconjunto que observarás. Justifica criterios de selección y las limitaciones de generalización."),
-        Faq("¿Qué incluyo en el marco teórico?", "Metodología", "Antecedentes relevantes, conceptos y perspectivas que ayuden a comprender el problema. Relaciona fuentes entre sí y con tus objetivos; no te limites a una lista de definiciones."),
-        Faq("¿Cómo organizo el análisis?", "Metodología", "Sigue tus objetivos y el diseño aprobado. Separa los resultados observados de su interpretación. Explica cómo obtuviste las categorías, tablas o indicadores y reconoce los límites de la evidencia."),
-        Faq("¿Dónde consulto las normas APA?", "Citación", "Consulta el manual o las orientaciones APA que indique tu docente y el sitio oficial apastyle.apa.org. Este MVP no reemplaza esa pauta. Verifica siempre autoría, fecha, título y procedencia de cada fuente."),
-        Faq("¿Qué diferencia hay entre cita y referencia?", "Citación", "La cita identifica dentro del texto la fuente de una idea. La referencia contiene los datos necesarios para localizarla. Revisa que las citas y la lista final correspondan entre sí según la norma exigida."),
-        Faq("¿Debo citar una paráfrasis?", "Citación", "Sí. Expresar una idea con tus propias palabras no elimina su autoría. Identifica la fuente y comprueba que la paráfrasis conserve el sentido. Revisa con el docente las exigencias de localización de la idea."),
-        Faq("¿Cuál es la estructura del informe?", "Formato", "Como orientación: portada, índice, introducción, problema y objetivos, marco teórico, metodología, resultados, discusión, conclusiones, referencias y anexos. La estructura definitiva la establece tu docente."),
-        Faq("¿Qué tipografía o extensión debo usar?", "Formato", "El caso no especifica tipografía, extensión ni interlineado institucional. Revisa el formato requerido en cada hito y solicita la pauta oficial al profesor. No asumas que estos ejemplos son reglas de ESUCAR."),
-        Faq("¿Cómo mejoro mi redacción académica?", "Formato", "Dedica cada párrafo a una idea, utiliza términos precisos y conecta afirmaciones con evidencia. Revisa coherencia, ortografía y atribución de fuentes. Evita afirmaciones generales que no puedas respaldar."),
-        Faq("¿Qué significa enviado?", "Entregas", "En este prototipo significa que marcaste tu avance para revisión local. No envía archivos al docente por internet. Comparte el documento por el canal que indique la asignatura y usa el modo docente para demostrar la revisión."),
-        Faq("¿Puedo trabajar sin internet?", "Entregas", "Sí. Las guías, FAQ, listas, fechas y estados se guardan en el dispositivo. La actualización opcional de FAQ requiere una fuente HTTPS configurada. Los recordatorios requieren permiso de notificaciones."),
-        Faq("¿Qué hago si un hito se retrasa?", "Entregas", "Revisa qué falta en la lista, registra tus dificultades y consulta al docente para acordar un plan. La aplicación identifica hitos vencidos; solamente el modo docente puede modificar fechas y aprobar avances.")
+
+    /** Calendario de actividades académicas 2026 de ESUCAR (fechas sujetas a cambios de la institución). */
+    val calendario = listOf(
+        EventoAcademico(LocalDate.of(2026, 3, 4), "Inicio del semestre académico y de las clases"),
+        EventoAcademico(LocalDate.of(2026, 4, 24), "Estado de avance de Trabajo de Título"),
+        EventoAcademico(LocalDate.of(2026, 5, 29), "Estado de avance de Trabajo de Título"),
+        EventoAcademico(LocalDate.of(2026, 6, 19), "Informe final de Trabajo de Título"),
+        EventoAcademico(LocalDate.of(2026, 7, 6), "Exámenes semestrales", LocalDate.of(2026, 7, 17)),
+        EventoAcademico(LocalDate.of(2026, 7, 6), "Entrega de temas de Trabajo de Título a Jefatura de Estudio", LocalDate.of(2026, 7, 8)),
+        EventoAcademico(LocalDate.of(2026, 7, 11), "Resultado de la validación del tema a investigar"),
+        EventoAcademico(LocalDate.of(2026, 7, 20), "Exámenes de repetición", LocalDate.of(2026, 7, 23)),
+        EventoAcademico(LocalDate.of(2026, 7, 23), "Término del primer semestre académico"),
+        EventoAcademico(LocalDate.of(2026, 7, 27), "Inicio de clases del segundo semestre"),
+        EventoAcademico(LocalDate.of(2026, 8, 28), "Estado de avance de Trabajo de Título"),
+        EventoAcademico(LocalDate.of(2026, 10, 2), "Estado de avance de Trabajo de Título"),
+        EventoAcademico(LocalDate.of(2026, 11, 6), "Informe final de Trabajo de Título"),
+        EventoAcademico(LocalDate.of(2026, 11, 16), "Defensas solemnes de Trabajo de Título", LocalDate.of(2026, 11, 20)),
+        EventoAcademico(LocalDate.of(2026, 11, 22), "Repetición de defensas solemnes", LocalDate.of(2026, 11, 26)),
+        EventoAcademico(LocalDate.of(2026, 12, 7), "Exámenes semestrales", LocalDate.of(2026, 12, 11)),
+        EventoAcademico(LocalDate.of(2026, 12, 7), "Entrega de temas de Trabajo de Título a Jefatura de Estudio", LocalDate.of(2026, 12, 11)),
+        EventoAcademico(LocalDate.of(2026, 12, 14), "Exámenes de repetición", LocalDate.of(2026, 12, 17)),
+        EventoAcademico(LocalDate.of(2026, 12, 17), "Término del semestre y cierre académico"),
+        EventoAcademico(LocalDate.of(2026, 12, 18), "Resultado de la validación del tema a investigar"),
     )
+
+    /** Preguntas sobre el uso de la propia app (no vienen de la guía metodológica). */
+    private val faqsApp = listOf(
+        Faq("¿Qué significa que un hito esté «Enviado»?", "Uso de la app",
+            "Que registraste la entrega del hito en la app y quedó guardada en el servidor del proyecto para que tu profesor guía la revise. " +
+                "El documento se entrega por el canal que indique la asignatura; puedes vincularlo en la etapa. " +
+                "El profesor lo aprueba o lo devuelve con retroalimentación, y verás su respuesta en la app."),
+        Faq("¿Puedo usar la app sin internet?", "Uso de la app",
+            "Sí. La guía, las preguntas frecuentes, las listas de chequeo, las fechas y la última copia de tu bitácora se leen sin conexión. " +
+                "Para registrar avances, enviar hitos o ver las revisiones necesitas conexión con los servicios del proyecto. " +
+                "Los recordatorios de entrega requieren el permiso de notificaciones."),
+        Faq("¿Qué hago si un hito se retrasa?", "Uso de la app",
+            "Revisa en la lista de avance qué te falta, registra tus dificultades en la bitácora y acuerda un plan con tu profesor guía. " +
+                "La app marca los hitos vencidos; solo el profesor puede cambiar la fecha límite y aprobar o devolver un hito."),
+        Faq("¿De dónde salen las fechas de entrega?", "Uso de la app",
+            "Del calendario de actividades académicas 2026 de ESUCAR: estados de avance, informes finales y defensas solemnes. " +
+                "La institución puede modificar esas fechas; tu profesor guía puede ajustarlas en la app."),
+    )
+
+    /** Preguntas de la guía metodológica (por capítulo) más las de uso de la app. */
+    val faqs: List<Faq> = faqsGuia + faqsApp
 }

@@ -46,6 +46,8 @@ class RepositoryTest {
         val stage = Catalog.stages.first()
         val inicial = repo.progress(stage)
         assertEquals(DeliveryStatus.NOT_STARTED, inicial.status)
+        // Sin progreso guardado, la fecha es la oficial del calendario académico.
+        assertEquals(stage.deadline, inicial.date)
         repo.save(stage, inicial.copy(status = DeliveryStatus.IN_PROGRESS, checked = setOf(0, 1), attachment = "content://doc/1", feedback = "Bien"))
         val leido = Repository(context, "prueba_progreso").progress(stage)
         assertEquals(DeliveryStatus.IN_PROGRESS, leido.status)
