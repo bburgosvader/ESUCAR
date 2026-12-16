@@ -47,7 +47,7 @@ internal fun TutorScreenHost.detail(stage: Stage) {
         val student = vm.usuario.trabajaEtapas
         val editable = student && p.status in listOf(DeliveryStatus.NOT_STARTED, DeliveryStatus.IN_PROGRESS)
         button(content, "‹ Volver a las etapas") { vm.navigate("Guía") }
-        addText(content, "TRABAJO DE TÍTULO ${stage.course}", 12f, green, true)
+        addText(content, stage.courseLabel.uppercase(), 12f, green, true)
         addText(content, stage.title, 28f, ink, true)
         addText(content, "${p.status.label} · ${p.date.format(dateFormat)}", 16f, green, true)
         vm.cargarFeriados()

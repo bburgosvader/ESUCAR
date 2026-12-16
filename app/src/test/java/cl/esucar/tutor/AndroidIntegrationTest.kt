@@ -76,14 +76,16 @@ class AndroidIntegrationTest {
         assertEquals("Estudiante",Repository(context).name)
         controller.pause().stop().destroy()
     }
+    /** «Abrir etapa» en Inicio abre el próximo paso: el primer hito sin aprobar del catálogo. */
+    private val proximoHito get()=Catalog.stages.first()
     @Test fun deliveryFlowRequiresCompleteChecklist() {
         val controller=Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity=controller.get(); idle(); click(activity,"Abrir etapa"); click(activity,"Comenzar esta etapa")
         views(activity).filterIsInstance<CheckBox>().forEach { it.performClick() }; idle()
         click(activity,"Marcar como enviado")
         ShadowAlertDialog.getLatestAlertDialog().getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick(); idle()
-        esperar { Repository(context).progress(Catalog.stages.first()).status==DeliveryStatus.SUBMITTED }
-        assertEquals(DeliveryStatus.SUBMITTED,Repository(context).progress(Catalog.stages.first()).status)
+        esperar { Repository(context).progress(proximoHito).status==DeliveryStatus.SUBMITTED }
+        assertEquals(DeliveryStatus.SUBMITTED,Repository(context).progress(proximoHito).status)
         assertEquals(DeliveryStatus.SUBMITTED,TestApp.avances.entregas.single().estado)
         controller.pause().stop().destroy()
     }
@@ -92,7 +94,7 @@ class AndroidIntegrationTest {
         val activity=controller.get(); idle(); click(activity,"Abrir etapa")
         field(activity,"Nuevo avance").setText("Revisé tres fuentes bibliográficas"); idle()
         click(activity,"Guardar avance")
-        val stage=Catalog.stages.first()
+        val stage=proximoHito
         esperar { views(activity).filterIsInstance<android.widget.TextView>().any { it.text.toString()=="Revisé tres fuentes bibliográficas" } }
         assertEquals("Revisé tres fuentes bibliográficas",TestApp.avances.avances.single().texto)
         assertEquals("Revisé tres fuentes bibliográficas",cl.esucar.tutor.data.repository.BitacoraRepository(context).listar(stage.id).single().texto)

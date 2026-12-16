@@ -46,7 +46,7 @@ internal fun TutorScreenHost.guide() {
         addText(content, "Tu guía metodológica", 28f, ink, true)
         addText(content, "Aprende, prepara tu entrega y sigue tu avance.", 16f, muted)
         val spinner = Spinner(this)
-        spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, listOf("Todas las asignaturas", "Trabajo de Título I", "Trabajo de Título II", "Trabajo de Título III"))
+        spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, listOf("Todas las asignaturas") + vm.cursos)
         spinner.setSelection(course)
         content.addView(spinner, LinearLayout.LayoutParams(-1, dp(56)))
         val stages = column(); content.addView(stages)

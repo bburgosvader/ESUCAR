@@ -212,6 +212,10 @@ class TutorViewModelTest {
     @Test fun resumenDelInicio() {
         assertEquals(0,vm.approved)
         assertEquals(stage.id,vm.next?.id)
+        // El próximo paso sigue el orden de las asignaturas aunque un hito posterior tenga una fecha más cercana.
+        val posterior=Catalog.stages.last()
+        store.save(posterior,store.progress(posterior).copy(date=LocalDate.of(2026,1,1)))
+        assertEquals(Catalog.stages.first().id,vm.next?.id)
         assertTrue(vm.overdue>=0)
         assertEquals(store.syncTime,vm.syncTime)
         assertFalse(vm.reminders)
