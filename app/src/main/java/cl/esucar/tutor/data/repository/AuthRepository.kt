@@ -1,59 +1,41 @@
 package cl.esucar.tutor.data.repository
 
-import cl.esucar.tutor.data.local.SesionStore
-import cl.esucar.tutor.domain.model.Usuario
-import cl.esucar.tutor.domain.repository.Recuperacion
-import cl.esucar.tutor.domain.repository.SesionRemota
-import cl.esucar.tutor.domain.repository.UsuariosGateway
+import android.content.Context
+import cl.esucar.tutor.domain.seguridad.PasswordHasher
 import cl.esucar.tutor.domain.validacion.AuthValidator
-import cl.esucar.tutor.domain.validacion.FieldKind
 import cl.esucar.tutor.domain.validacion.FormValidator
+import cl.esucar.tutor.domain.validacion.FieldKind
 import java.util.Locale
+import org.json.JSONObject
 
-/**
- * Autenticación contra usuarios-service. Valida antes de llamar al servidor y guarda
- * la sesión devuelta (token + usuario) en [SesionStore].
- */
-class AuthRepository(private val sesion: SesionStore, private val gateway: () -> UsuariosGateway) {
-    val currentEmail: String? get() = sesion.email
-    val usuario: Usuario? get() = sesion.usuario
-
-    private fun normalizar(email: String) = email.trim().lowercase(Locale.ROOT)
-    private fun guardar(remota: SesionRemota) {
-        check(sesion.guardar(remota.token, remota.usuario)) { "No se pudo guardar la sesión." }
+/** Cuentas locales del MVP; no valida identidad ni roles de la institución. */
+class AuthRepository(private val context: Context) {
+    private val prefs=context.getSharedPreferences("auth_v1",Context.MODE_PRIVATE)
+    val currentEmail: String? get()=prefs.getString("session",null)?.takeIf { prefs.contains("account_$it") }
+    private fun normalized(email: String)=email.trim().lowercase(Locale.ROOT)
+    private fun key(email: String)=java.security.MessageDigest.getInstance("SHA-256").digest(email.toByteArray()).joinToString("") { "%02x".format(it) }
+    val dataFile: String get()=currentEmail?.let { "tutor_user_${key(it)}" } ?: "tutor_v1"
+    @Synchronized fun register(name: String,email: String,password: String) {
+        require(FormValidator.validate(FieldKind.NAME,name)==null && AuthValidator.email(email)==null && AuthValidator.password(password)==null) { "Revisa los campos del formulario." }
+        val address=normalized(email)
+        require(!prefs.contains("account_$address")) { "Ya existe una cuenta local con este correo. Inicia sesión." }
+        val record=JSONObject().put("name",name.trim()).put("hash",PasswordHasher.hash(password))
+        check(prefs.edit().putString("account_$address",record.toString()).commit()) { "No se pudo guardar la cuenta." }
+        // Una sola migración del avance anterior a la primera cuenta local.
+        val target=context.getSharedPreferences("tutor_user_${key(address)}",Context.MODE_PRIVATE).edit()
+        if(!prefs.getBoolean("legacy_migrated",false)) {
+            context.getSharedPreferences("tutor_v1",Context.MODE_PRIVATE).all.forEach { (k,v) -> when(v) { is String -> target.putString(k,v); is Boolean -> target.putBoolean(k,v) } }
+            prefs.edit().putBoolean("legacy_migrated",true).commit()
+        }
+        target.putString("name",name.trim()).putString("role","STUDENT").commit()
+        check(prefs.edit().putString("session",address).commit()) { "No se pudo iniciar la sesión." }
     }
-
-    suspend fun register(name: String, email: String, password: String) {
-        require(FormValidator.validate(FieldKind.NAME, name) == null && AuthValidator.email(email) == null &&
-            AuthValidator.password(password) == null) { "Revisa los campos del formulario." }
-        guardar(gateway().registrar(name.trim(), normalizar(email), password))
+    @Synchronized fun login(email: String,password: String) {
+        val address=normalized(email)
+        val record=prefs.getString("account_$address",null)
+        val hash=record?.let { JSONObject(it).getString("hash") }
+        require(hash!=null && PasswordHasher.verify(password,hash)) { "Correo o contraseña incorrectos." }
+        check(prefs.edit().putString("session",address).commit()) { "No se pudo guardar la sesión." }
     }
-
-    suspend fun login(email: String, password: String) {
-        require(AuthValidator.email(email) == null && password.isNotEmpty()) { "Correo o contraseña incorrectos." }
-        guardar(gateway().login(normalizar(email), password))
-    }
-
-    suspend fun solicitarRecuperacion(email: String): Recuperacion {
-        require(AuthValidator.email(email) == null) { "Escribe un correo válido." }
-        return gateway().recuperar(normalizar(email))
-    }
-
-    suspend fun restablecer(email: String, codigo: String, password: String): String {
-        require(AuthValidator.codigo(codigo) == null) { "El código tiene 6 dígitos." }
-        require(AuthValidator.password(password) == null) { "Usa una contraseña de 8 a 128 caracteres." }
-        return gateway().restablecer(normalizar(email), codigo.trim(), password)
-    }
-
-    suspend fun actualizarPerfil(nombre: String, email: String) {
-        checkNotNull(sesion.usuario) { "Tu sesión terminó. Inicia sesión nuevamente." }
-        guardar(gateway().actualizarPerfil(nombre.trim(), normalizar(email)))
-    }
-
-    suspend fun cambiarPassword(actual: String, nueva: String): String {
-        checkNotNull(sesion.usuario) { "Tu sesión terminó. Inicia sesión nuevamente." }
-        return gateway().cambiarPassword(actual, nueva)
-    }
-
-    fun logout() { sesion.cerrar() }
+    fun logout() { prefs.edit().remove("session").commit() }
 }

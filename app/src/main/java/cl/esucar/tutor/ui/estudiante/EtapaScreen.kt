@@ -44,16 +44,12 @@ import cl.esucar.tutor.R
 
 internal fun TutorScreenHost.detail(stage: Stage) {
         val p = vm.progress(stage)
-        val student = vm.usuario.trabajaEtapas
+        val student = vm.role == Role.STUDENT
         val editable = student && p.status in listOf(DeliveryStatus.NOT_STARTED, DeliveryStatus.IN_PROGRESS)
         button(content, "‹ Volver a las etapas") { vm.navigate("Guía") }
         addText(content, "TRABAJO DE TÍTULO ${stage.course}", 12f, green, true)
         addText(content, stage.title, 28f, ink, true)
         addText(content, "${p.status.label} · ${p.date.format(dateFormat)}", 16f, green, true)
-        vm.cargarFeriados()
-        vm.feriadoEnEntrega(stage)?.let { f ->
-            card(tint = Color.rgb(255, 236, 220)) { addText(it, "Atención: la fecha de entrega coincide con un feriado (${f.nombre}). Coordina con tu profesor guía.", 15f) }
-        }
         button(content,"Agregar fecha a mi calendario") {
             try { startActivity(DeviceIntents.calendar(stage,p.date)) }
             catch (_: android.content.ActivityNotFoundException) { vm.message("Instala o habilita una aplicación de calendario para agregar esta fecha.") }
@@ -102,41 +98,20 @@ internal fun TutorScreenHost.detail(stage: Stage) {
         }
         card { box ->
             addText(box, "04  /  Bitácora de avances", 20f, ink, true)
-            addText(box, if (student) "Registra lo que avanzaste. Se guarda en el servidor para que tu profesor guía lo comente."
-                else "Avances de los estudiantes en esta etapa.", 14f, muted)
-            vm.cargarAvances(stage)
-            val guardando = vm.ui.guardandoAvance
-            if (vm.ui.sinConexion) card(box, Color.rgb(255, 236, 220)) { addText(it, "Sin conexión con el servidor: se muestra la última copia guardada en este dispositivo. Para registrar avances necesitas conexión.", 14f) }
+            addText(box, "Registra lo que avanzaste. Se guarda en este dispositivo (SQLite).", 14f, muted)
             if (student) {
                 input(box,"Nuevo avance","",true,"avance_${stage.id}",FieldKind.AVANCE,"Entre 3 y 500 caracteres")
-                busyButton(box,"Guardar avance",guardando) { if(!vm.agregarAvance(stage)) focusFirstError() }
+                button(box,"Guardar avance",true) { if(!vm.agregarAvance(stage)) focusFirstError() }
             }
-            if (vm.cargandoAvances(stage)) box.addView(com.google.android.material.progressindicator.LinearProgressIndicator(this).apply { isIndeterminate = true; contentDescription = "Cargando bitácora" })
             val avances = vm.avances(stage)
-            if (avances.isEmpty() && !vm.cargandoAvances(stage)) addText(box, "Aún no hay avances registrados.", 14f, muted)
+            if (avances.isEmpty()) addText(box, "Aún no hay avances registrados.", 14f, muted)
             avances.forEach { avance ->
-                card(box, pale) { item ->
-                    val fecha = java.time.Instant.ofEpochMilli(avance.creado).atZone(java.time.ZoneId.systemDefault())
-                    val autor = if (!student && avance.autorNombre.isNotBlank()) "${avance.autorNombre} · " else ""
-                    addText(item, autor + fecha.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")), 13f, green, true)
-                    if (student && vm.ui.editandoAvance == avance.id) {
-                        input(item,"Editar avance",avance.texto,true,TutorViewModel.EDITAR,FieldKind.AVANCE,"Entre 3 y 500 caracteres")
-                        busyButton(item,"Guardar cambios",guardando) { if(!vm.guardarEdicion(stage)) focusFirstError() }
-                        button(item,"Cancelar") { vm.cancelarEdicion() }
-                        return@card
-                    }
-                    addText(item, avance.texto)
-                    if (avance.revisado) {
-                        addText(item, "Comentario de ${avance.revisor.ifBlank { "tu profesor" }}:", 14f, green, true)
-                        addText(item, avance.comentario, 15f)
-                    }
-                    if (student && !avance.revisado) {
-                        button(item,"Editar") { vm.iniciarEdicion(avance) }
-                        button(item,"Eliminar avance") {
-                            AlertDialog.Builder(this).setTitle("Eliminar avance").setMessage("¿Quieres eliminar este avance de la bitácora?")
-                                .setNegativeButton("Cancelar", null).setPositiveButton("Eliminar") { _, _ -> vm.eliminarAvance(stage, avance.id) }.show()
-                        }
-                    }
+                val fecha = java.time.Instant.ofEpochMilli(avance.creado).atZone(java.time.ZoneId.systemDefault())
+                addText(box, fecha.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")), 13f, green, true)
+                addText(box, avance.texto)
+                if (student) button(box,"Eliminar avance") {
+                    AlertDialog.Builder(this).setTitle("Eliminar avance").setMessage("¿Quieres eliminar este avance de la bitácora?")
+                        .setNegativeButton("Cancelar", null).setPositiveButton("Eliminar") { _, _ -> vm.eliminarAvance(avance.id) }.show()
                 }
             }
         }
@@ -144,20 +119,15 @@ internal fun TutorScreenHost.detail(stage: Stage) {
         if (student) {
             when (p.status) {
                 DeliveryStatus.NOT_STARTED -> button(content, "Comenzar esta etapa", true) { transition(stage, DeliveryStatus.IN_PROGRESS) }
-                DeliveryStatus.IN_PROGRESS -> busyButton(content, "Marcar como enviado", vm.ui.enviando == stage.id) {
-                    AlertDialog.Builder(this).setTitle("Enviar hito a revisión")
-                        .setMessage("Se registrará el envío en el servidor para que tu profesor guía lo apruebe o te pida correcciones. Los documentos se entregan por el canal indicado por tu docente.")
+                DeliveryStatus.IN_PROGRESS -> button(content, "Marcar como enviado", true) {
+                    AlertDialog.Builder(this).setTitle("Registrar entrega local")
+                        .setMessage("Se guardará el estado para revisión en este dispositivo. No se enviará ningún archivo por internet. Usa también el canal de entrega indicado por tu docente.")
                         .setNegativeButton("Cancelar", null).setPositiveButton("Registrar") { _, _ -> transition(stage, DeliveryStatus.SUBMITTED) }.show()
                 }
-                DeliveryStatus.SUBMITTED -> {
-                    addText(content, "Enviado. Pendiente de revisión de tu profesor guía.", 16f, green)
-                    button(content, "Consultar revisión") { vm.sincronizarEntregas(forzar = true) }
-                }
+                DeliveryStatus.SUBMITTED -> addText(content, "Pendiente de revisión docente en este dispositivo.", 16f, green)
                 DeliveryStatus.APPROVED -> addText(content, "Etapa aprobada. Continúa con el siguiente hito.", 16f, green)
             }
-        } else if (vm.usuario.revisaHitos) {
-            teacherPanel(stage,p)
         } else {
-            addText(content, "Vista de solo lectura para ${vm.usuario.rol.etiqueta.lowercase()}.", 14f, muted)
+            teacherPanel(stage,p)
         }
     }

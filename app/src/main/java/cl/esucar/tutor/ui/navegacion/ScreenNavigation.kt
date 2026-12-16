@@ -41,13 +41,12 @@ import cl.esucar.tutor.ui.perfil.*
 import cl.esucar.tutor.ui.profesor.*
 import cl.esucar.tutor.ui.theme.TutorTheme
 import cl.esucar.tutor.ui.auth.loginScreen
-import cl.esucar.tutor.ui.gestion.gestionScreen
 import cl.esucar.tutor.R
 
 internal fun TutorScreenHost.navigate(destination: String) { vm.navigate(destination) }
 
 internal fun TutorScreenHost.render() {
-        authFields.clear(); authError=null; fields.clear(); perfilFields.clear(); gestionFields.clear(); syncStatus=null; syncSpinner=null; syncButton=null; deliveryError=null; checklistLabel=null; checklistProgress=null; productosBox=null
+        authFields.clear(); authError=null; fields.clear(); syncStatus=null; syncSpinner=null; syncButton=null; deliveryError=null; checklistLabel=null; checklistProgress=null; productosBox=null
         val root = column().apply { setBackgroundColor(Color.rgb(244, 247, 243)) }
         root.setOnApplyWindowInsetsListener { view, insets ->
             if (android.os.Build.VERSION.SDK_INT >= 30) {
@@ -62,7 +61,7 @@ internal fun TutorScreenHost.render() {
         val header = column().apply { setPadding(dp(24), dp(16), dp(24), dp(8)) }
         institutionBrand(header)
         addText(header, "ESUCAR  /  TUTOR VIRTUAL", 13f, green, true)
-        addText(header, vm.usuario.panel, 15f, muted)
+        addText(header, if (vm.role == Role.STUDENT) "Tu trabajo de título, paso a paso." else "Panel docente · demostración", 15f, muted)
         root.addView(header)
         val scroll = ScrollView(this).apply { isFillViewport = true }
         val frame = android.widget.FrameLayout(this)
@@ -78,11 +77,8 @@ internal fun TutorScreenHost.render() {
             labelVisibilityMode=com.google.android.material.navigation.NavigationBarView.LABEL_VISIBILITY_LABELED
             setBackgroundColor(Color.WHITE)
         }
-        // La pestaña Gestión solo aparece para roles con permisos de revisión, resumen o usuarios.
-        val conGestion=vm.usuario.tienePanelGestion
-        val destinations=if(conGestion) listOf("Inicio","Guía","Gestión","Consultas","Ajustes") else listOf("Inicio","Guía","Consultas","Ajustes")
-        val icons=if(conGestion) listOf(R.drawable.ic_home,R.drawable.ic_guide,R.drawable.ic_check,R.drawable.ic_help,R.drawable.ic_settings)
-            else listOf(R.drawable.ic_home,R.drawable.ic_guide,R.drawable.ic_help,R.drawable.ic_settings)
+        val destinations=listOf("Inicio","Guía","Consultas","Ajustes")
+        val icons=listOf(R.drawable.ic_home,R.drawable.ic_guide,R.drawable.ic_help,R.drawable.ic_settings)
         destinations.forEachIndexed { index,title -> nav.menu.add(0,100+index,index,title).setIcon(icons[index]) }
         nav.selectedItemId=100+destinations.indexOf(page).coerceAtLeast(0)
         nav.setOnItemSelectedListener { item -> navigate(destinations[item.itemId-100]); true }
@@ -92,7 +88,6 @@ internal fun TutorScreenHost.render() {
             "Inicio" -> home()
             "Guía" -> selected?.let { id -> detail(vm.stages.first { it.id == id }) } ?: guide()
             "Consultas" -> faqs()
-            "Gestión" -> if(conGestion) gestionScreen() else home()
             else -> settings()
         }
         UiAnimations.enter(content)

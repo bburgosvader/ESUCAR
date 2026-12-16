@@ -4,6 +4,6 @@
 **/build/
 local.properties
 *.iml
-# El keystore del proyecto (keystore/esucar-release.jks) se versiona por requisito de la pauta.
+*.jks
 *.keystore
 .DS_Store

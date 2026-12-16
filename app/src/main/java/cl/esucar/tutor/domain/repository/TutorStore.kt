@@ -3,8 +3,8 @@ package cl.esucar.tutor.domain.repository
 import cl.esucar.tutor.domain.model.*
 /** Contrato de datos: el ViewModel no conoce SharedPreferences ni Activity. */
 interface TutorStore {
-    val role: Role
-    val name: String
+    var role: Role
+    var name: String
     var endpoint: String
     var reminders: Boolean
     val syncTime: String

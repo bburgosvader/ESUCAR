@@ -43,7 +43,7 @@ import cl.esucar.tutor.ui.theme.TutorTheme
 import cl.esucar.tutor.R
 
 internal fun TutorScreenHost.home() {
-        addText(content, vm.usuario.saludo(), 28f, ink, true)
+        addText(content, "Hola, ${vm.name}", 28f, ink, true)
         addText(content, "Cada avance cuenta. Continúa con tu próximo hito.", 16f, muted)
         val approved = vm.approved
         card(tint = green) { box ->
@@ -56,23 +56,16 @@ internal fun TutorScreenHost.home() {
             }, LinearLayout.LayoutParams(-1, dp(14)))
             addText(box, "Trabajo de Título I · II · III", 14f, Color.WHITE)
         }
-        vm.sincronizarEntregas()
-        if (vm.usuario.tienePanelGestion) card(tint = pale) { box ->
-            addText(box, vm.usuario.panel, 18f, green, true)
-            addText(box, "Revisa hitos, comentarios, resumen o usuarios según tu rol.", 15f, muted)
-            button(box, "Ir a Gestión", true) { navigate("Gestión") }
-        }
         val next = vm.next
         addText(content, "Próximo paso", 21f, ink, true)
         if (next == null) card { addText(it, "¡Ruta completada! Todos tus hitos están aprobados.", 18f, green, true) }
         else stageCard(next)
         val late = vm.overdue
         if (late > 0) card(tint = Color.rgb(255, 236, 220)) { addText(it, "$late hito(s) con fecha vencida. Revisa tu planificación con el docente.", 16f) }
-        feriadosCard()
         button(content, "Explorar guía metodológica", true) { navigate("Guía") }
         button(content, "Resolver una duda") { navigate("Consultas") }
-        addText(content, "PROYECTO ACADÉMICO · DSY1105", 12f, muted, true)
-        addText(content, "Guías, checklist y notas se guardan en este dispositivo. Cuentas, bitácora y entregas se guardan en los microservicios del proyecto.", 14f, muted)
+        addText(content, "PROTOTIPO ACADÉMICO · Sin conexión", 12f, muted, true)
+        addText(content, "Contenido y fechas de ejemplo. Requieren validación del docente. Los datos se guardan en este dispositivo.", 14f, muted)
     }
 
 internal fun TutorScreenHost.stageCard(stage: Stage) {
@@ -84,25 +77,5 @@ internal fun TutorScreenHost.stageCard(stage: Stage) {
             addText(box, "Entrega: ${p.date.format(dateFormat)}${if (Rules.overdue(p, LocalDate.now())) " · Vencido" else ""}", 14f, ink, true)
             addText(box, "Lista de avance: ${p.checked.size}/${stage.steps.size}", 14f, muted)
             button(box, "Abrir etapa") { vm.navigate("Guía",stage.id) }
-        }
-    }
-
-/** Datos de la API externa (Nager.Date) integrados al flujo: ayudan a planificar entregas. */
-internal fun TutorScreenHost.feriadosCard() {
-        vm.cargarFeriados()
-        card { box ->
-            addText(box, "Próximos feriados en Chile", 19f, ink, true)
-            addText(box, "Considéralos al planificar tus entregas. Fuente: API pública date.nager.at", 13f, muted)
-            val proximos = vm.ui.proximosFeriados
-            when {
-                vm.ui.feriadosError.isNotBlank() -> {
-                    addText(box, vm.ui.feriadosError, 14f, Color.rgb(160, 32, 32))
-                    button(box, "Reintentar") { vm.reintentarFeriados() }
-                }
-                proximos.isEmpty() -> box.addView(com.google.android.material.progressindicator.LinearProgressIndicator(this).apply {
-                    isIndeterminate = true; contentDescription = "Cargando feriados"
-                })
-                else -> proximos.forEach { f -> addText(box, "${f.fecha.format(dateFormat)} · ${f.nombre}", 15f) }
-            }
         }
     }

@@ -45,34 +45,4 @@ class FormValidatorTest {
         assertNotNull(FormValidator.validate(FieldKind.NOTES,"texto\u0000oculto"))
         assertNull(FormValidator.validate(FieldKind.NOTES,"Párrafo uno\nPárrafo dos"))
     }
-    @Test fun avanceYComentarioTienenLimites() {
-        assertNotNull(FormValidator.validate(FieldKind.AVANCE,"ok"))
-        assertNull(FormValidator.validate(FieldKind.AVANCE,"Avance válido"))
-        assertNotNull(FormValidator.validate(FieldKind.AVANCE,"x".repeat(501)))
-        assertNotNull(FormValidator.validate(FieldKind.COMENTARIO,"no"))
-        assertNull(FormValidator.validate(FieldKind.COMENTARIO,"Buen trabajo"))
-        assertNotNull(FormValidator.validate(FieldKind.COMENTARIO,"x".repeat(1001)))
-    }
-    @Test fun credencialesYCodigoDeRecuperacion() {
-        assertNull(AuthValidator.email("ana@esucar.cl"))
-        assertNotNull(AuthValidator.email("ana@esucar"))
-        assertNotNull(AuthValidator.password("corta"))
-        assertNull(AuthValidator.password("12345678"))
-        assertNull(AuthValidator.codigo(" 123456 "))
-        assertNotNull(AuthValidator.codigo("12345"))
-        assertNotNull(AuthValidator.codigo("12a456"))
-        assertNull(AuthValidator.confirmacion("Clave123","Clave123"))
-        assertNotNull(AuthValidator.confirmacion("Clave123","Clave124"))
-    }
-    @Test fun transicionesSegunElRol() {
-        val stage=cl.esucar.tutor.data.local.Catalog.stages.first()
-        val enviado=Progress(DeliveryStatus.SUBMITTED,java.time.LocalDate.of(2026,12,1))
-        assertNotNull(FormValidator.transition(Role.TEACHER,enviado,DeliveryStatus.IN_PROGRESS,stage,"corto"))
-        assertNull(FormValidator.transition(Role.TEACHER,enviado,DeliveryStatus.IN_PROGRESS,stage,"Revisa la metodología"))
-        assertNull(FormValidator.transition(Role.COORDINATOR,enviado,DeliveryStatus.APPROVED,stage,""))
-        assertNotNull(FormValidator.transition(Role.ADMIN,enviado,DeliveryStatus.APPROVED,stage,""))
-        val enDesarrollo=enviado.copy(status=DeliveryStatus.IN_PROGRESS)
-        assertEquals("Completa todos los puntos de la lista antes de registrar la entrega.",
-            FormValidator.transition(Role.STUDENT,enDesarrollo,DeliveryStatus.SUBMITTED,stage,""))
-    }
 }
